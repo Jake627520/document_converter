@@ -37,3 +37,19 @@ PDF inspection MUST prefer available local PDF libraries and fall back to the bu
 - **WHEN** a text PDF stores its content stream with FlateDecode, ASCII85Decode, or ASCII85 wrapping Flate, using literal strings or hex strings with ToUnicode CMap
 - **THEN** the built-in analyzer decodes text and CJK mappings, reporting its text layer and classifying it consistently with library analyzers
 
+### Requirement: Analyze every PDF page individually
+The page-level analyzer MUST inspect every page of a PDF (not only the first sampled pages) and return 1-based `PageProfile` entries with `text_based`, `scanned`, `hybrid`, `blank`, or `unknown` classification, CJK-aware effective character counts, image presence, optional image coverage, an `needs_ocr` recommendation, and per-page warnings, while keeping document-level `inspect_pdf()` behavior unchanged.
+
+#### Scenario: Long PDF with text pages followed by scanned pages
+- **WHEN** a PDF has 10 or more digital text pages followed by scanned image-only pages
+- **THEN** the page-level analyzer reports all pages with 1-based page numbers, classifies the later pages as `scanned` with `needs_ocr=True`, and leaves `inspect_pdf()` unchanged
+
+#### Scenario: Blank page is distinct from unknown and scanned
+- **WHEN** a page contains no extractable text and no images
+- **THEN** it is classified as `blank` with `has_text_layer=False`, `has_images=False`, and `needs_ocr=False`
+
+#### Scenario: Corrupted, empty, or missing PDF
+- **WHEN** the input path is missing, 0 bytes, or structurally unreadable
+- **THEN** the page-level analyzer returns an empty list without raising unhandled exceptions
+
+
