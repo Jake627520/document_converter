@@ -71,4 +71,19 @@ The page-level router MUST decide how each analyzed PDF page is processed (`nati
 - **WHEN** extraction or OCR fails on one page of a multi-page PDF
 - **THEN** the router records the failure and 1-based page number on that `PageResult` and continues processing the remaining pages
 
+### Requirement: Merge page results in order
+The page-result merger MUST combine independent per-page `PageResult` entries into a single ordered `MergedDocument` sorted by 1-based `page_number`, preserving every page entry and its provenance (`route`, `engine`, `source_type`, `warnings`, `error`) without altering default conversion behavior.
+
+#### Scenario: Out-of-order pages are merged in ascending page order
+- **WHEN** `PageResult` entries are supplied out of order
+- **THEN** the merger orders `MergedDocument.pages` ascending by 1-based `page_number` and concatenates non-empty page text and Markdown in that order
+
+#### Scenario: Blank and skipped pages preserve position without invented text
+- **WHEN** a `PageResult` is blank or skipped
+- **THEN** the merger keeps the page in `MergedDocument.pages` with empty text and does not insert placeholder text into concatenated Markdown
+
+#### Scenario: Failed pages, gaps, and duplicates are recorded in warnings
+- **WHEN** a page has an error, or page numbers contain a gap or duplicate
+- **THEN** the merger records the issue and 1-based page number in `MergedDocument.warnings`, does not invent missing or failed page content, and still merges the remaining pages in order
+
 

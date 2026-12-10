@@ -1,9 +1,14 @@
-"""PDF analysis and routing utilities."""
+"""PDF analysis, routing, and merging utilities."""
 
 from document_converter.pdf.page_analyzer import (
     PageClassification,
     PageProfile,
     analyze_pdf_pages,
+)
+from document_converter.pdf.page_merger import (
+    MergedDocument,
+    MergedPage,
+    merge_page_results,
 )
 from document_converter.pdf.page_router import (
     PageExtraction,
@@ -14,12 +19,15 @@ from document_converter.pdf.page_router import (
 )
 
 __all__ = [
+    "MergedDocument",
+    "MergedPage",
     "PageClassification",
     "PageExtraction",
     "PageProfile",
     "PageResult",
     "PageRoute",
     "analyze_pdf_pages",
+    "merge_page_results",
     "plan_page_route",
     "route_pdf_pages",
 ]
