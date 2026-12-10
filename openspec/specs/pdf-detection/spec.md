@@ -52,4 +52,23 @@ The page-level analyzer MUST inspect every page of a PDF (not only the first sam
 - **WHEN** the input path is missing, 0 bytes, or structurally unreadable
 - **THEN** the page-level analyzer returns an empty list without raising unhandled exceptions
 
+### Requirement: Route PDF pages independently
+The page-level router MUST decide how each analyzed PDF page is processed (`native`, `ocr`, or `skip`) and return independent 1-based `PageResult` entries without concatenating whole-document Markdown or changing default conversion behavior.
+
+#### Scenario: Text pages use native extraction without OCR
+- **WHEN** a page is classified as `text_based`
+- **THEN** the router routes it to `native` extraction and does not send it to OCR
+
+#### Scenario: Scanned and hybrid pages use whole-page OCR
+- **WHEN** a page is classified as `scanned` or `hybrid`
+- **THEN** the router routes it to whole-page `ocr` without binding to a single OCR vendor
+
+#### Scenario: Blank and unknown pages are skipped without OCR
+- **WHEN** a page is classified as `blank` or `unknown`
+- **THEN** the router keeps its 1-based page number with route `skip` and empty content, does not send it to OCR, and records a warning for `unknown` pages
+
+#### Scenario: Single page failure is isolated
+- **WHEN** extraction or OCR fails on one page of a multi-page PDF
+- **THEN** the router records the failure and 1-based page number on that `PageResult` and continues processing the remaining pages
+
 
