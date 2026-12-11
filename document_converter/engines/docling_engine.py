@@ -2,6 +2,7 @@ import json
 import re
 from pathlib import Path, PurePath
 from .base import Engine, EngineError
+from .orientation import upright_input
 from ..models import ConversionResult, ImageMode
 from ..writer import markdown_to_text
 
@@ -36,7 +37,8 @@ class DoclingEngine(Engine):
 
         try:
             converter = DocumentConverter()
-            result = converter.convert(str(path))
+            with upright_input(path) as source_path:
+                result = converter.convert(str(source_path))
             return build_result(result.document, path, self.name, image_mode)
         except Exception as e:
             raise EngineError(f"Docling failed for {path}: {e}") from e

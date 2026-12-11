@@ -117,6 +117,19 @@ class DoclingModelOcrTests(unittest.TestCase):
         self.assertGreaterEqual(low_cer, 0.0)
         self.assertLess(low_cer, 0.3)
 
+    def test_reads_upside_down_180_degree_chinese(self):
+        source = self.tmp / "zh_rot180.pdf"
+        rotated_chinese_page(ROTATED_LOWRES_TEXT, angle=180).save(source, "PDF", resolution=300.0)
+        result = convert_one(source, "auto", "none")
+        self.assertEqual(result.engine, "docling")
+        self.assertEqual(result.metadata["pdf_profile"].classification, "scanned")
+        hyp = (result.text or "").strip()
+        self.assertTrue(hyp)
+        cer = character_error_rate(ROTATED_LOWRES_TEXT, hyp)
+        self.assertLess(cer, 0.3)
+        self.assertIn("繁體", hyp)
+        self.assertIn("中文旋轉與低解析度測試", hyp)
+
 
 if __name__ == "__main__":
     unittest.main()
