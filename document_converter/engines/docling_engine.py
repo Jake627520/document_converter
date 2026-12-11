@@ -69,6 +69,11 @@ def export_document(doc, image_mode: ImageMode):
 def build_result(doc, path: Path, engine_name: str, image_mode: ImageMode) -> ConversionResult:
     """Turn a Docling document into this project's normalized conversion result."""
     md, html, assets = export_document(doc, image_mode)
+    if path.suffix.lower() == ".pdf" and path.is_file():
+        from ..pdf.layout import refine_pdf_html, refine_pdf_markdown
+
+        md = refine_pdf_markdown(path, md)
+        html = refine_pdf_html(path, html)
     json_text = json.dumps(doc.export_to_dict(), ensure_ascii=False, indent=2)
     return ConversionResult(
         source=path,

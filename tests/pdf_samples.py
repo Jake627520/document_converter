@@ -178,8 +178,12 @@ def build_cjk_pdf_bytes(text: str) -> bytes:
     return _assemble(objects)
 
 
-def build_cjk_table_pdf_bytes(rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS) -> bytes:
-    """Build a minimal valid Type0 PDF containing a drawn grid table with CJK cell text."""
+def build_cjk_table_pdf_bytes(
+    rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS,
+    *,
+    draw_grid: bool = True,
+) -> bytes:
+    """Build a minimal valid Type0 PDF containing a CJK table (with or without grid lines)."""
     char_to_code: dict[str, str] = {}
     bfchar_lines: list[str] = []
     for row in rows:
@@ -192,17 +196,19 @@ def build_cjk_table_pdf_bytes(rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_
 
     cmap_stream = _build_tounicode_cmap(bfchar_lines)
 
-    ops: list[str] = ["0.5 w"]
+    ops: list[str] = []
     x0, y0 = 72, 700
     col_w, row_h = 150, 28
     num_rows = len(rows)
     num_cols = max((len(r) for r in rows), default=0)
-    for r in range(num_rows + 1):
-        y = y0 - r * row_h
-        ops.append(f"{x0} {y} m {x0 + num_cols * col_w} {y} l S")
-    for c in range(num_cols + 1):
-        x = x0 + c * col_w
-        ops.append(f"{x} {y0} m {x} {y0 - num_rows * row_h} l S")
+    if draw_grid:
+        ops.append("0.5 w")
+        for r in range(num_rows + 1):
+            y = y0 - r * row_h
+            ops.append(f"{x0} {y} m {x0 + num_cols * col_w} {y} l S")
+        for c in range(num_cols + 1):
+            x = x0 + c * col_w
+            ops.append(f"{x} {y0} m {x} {y0 - num_rows * row_h} l S")
 
     for r_idx, row in enumerate(rows):
         y = y0 - r_idx * row_h - 19
@@ -255,7 +261,14 @@ def write_mixed_cjk_english_pdf(path: Path, text: str = DEFAULT_MIXED_CJK_EN_TEX
 def write_cjk_table_pdf(
     path: Path, rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS
 ) -> Path:
-    path.write_bytes(build_cjk_table_pdf_bytes(rows))
+    path.write_bytes(build_cjk_table_pdf_bytes(rows, draw_grid=True))
+    return path
+
+
+def write_cjk_borderless_table_pdf(
+    path: Path, rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS
+) -> Path:
+    path.write_bytes(build_cjk_table_pdf_bytes(rows, draw_grid=False))
     return path
 
 
@@ -297,3 +310,149 @@ def write_empty_pdf(path: Path) -> Path:
     path.write_bytes(b"")
     return path
 
+
+def _positioned_content_stream(items: Sequence[tuple[float, float, float, str]]) -> bytes:
+    """Build a Flate-compressed content stream from (x, y, font_size, text) items."""
+    ops = [
+        f"BT /F1 {size:g} Tf {x:g} {y:g} Td ({text}) Tj ET"
+        for x, y, size, text in items
+    ]
+    body = ("\n".join(ops) + "\n").encode("latin1")
+    compressed = zlib.compress(body)
+    return (
+        b"<< /Length "
+        + str(len(compressed)).encode("ascii")
+        + b" /Filter /FlateDecode >>\nstream\n"
+        + compressed
+        + b"\nendstream"
+    )
+
+
+def _multi_page_objects(page_streams: Sequence[bytes]) -> list[bytes]:
+    """Assemble a multi-page PDF with shared Type1 Helvetica font."""
+    # Object 1: Catalog, Object 2: Pages, Object 3: Font
+    # For each page i: Page object = 4 + 2*i, Content stream = 5 + 2*i
+    num_pages = len(page_streams)
+    kids_refs = " ".join(f"{4 + 2 * i} 0 R" for i in range(num_pages)).encode("ascii")
+    objects: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [" + kids_refs + b"] /Count "
+        + str(num_pages).encode("ascii")
+        + b" >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    for i, stream in enumerate(page_streams):
+        content_obj_num = 5 + 2 * i
+        objects.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            b"/Resources << /Font << /F1 3 0 R >> >> /Contents "
+            + str(content_obj_num).encode("ascii")
+            + b" 0 R >>"
+        )
+        objects.append(stream)
+    return objects
+
+
+def write_multi_column_pdf(path: Path) -> Path:
+    """A 1-page two-column PDF emitting blocks interleaved (L1, R1, L2, R2) in stream order."""
+    items = [
+        (72, 700, 12, "L1 Left column first paragraph"),
+        (330, 700, 12, "R1 Right column first paragraph"),
+        (72, 650, 12, "L2 Left column second paragraph"),
+        (330, 650, 12, "R2 Right column second paragraph"),
+    ]
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path
+
+
+def write_heading_hierarchy_pdf(path: Path, *, valid: bool = True) -> Path:
+    """A 1-page PDF with heading font sizes (20pt=H1, 16pt=H2, 12pt=body)."""
+    if valid:
+        items = [
+            (72, 720, 20, "Document Title H1"),
+            (72, 680, 16, "Section Overview H2"),
+            (72, 650, 12, "Body paragraph under section overview."),
+        ]
+    else:
+        items = [
+            (72, 720, 16, "Orphan Subheading H2"),
+            (72, 680, 20, "Late Main Title H1"),
+            (72, 650, 12, "Body paragraph after late title."),
+        ]
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path
+
+
+def write_multi_page_layout_pdf(path: Path) -> Path:
+    """A 2-page PDF: page 1 has two columns, page 2 has single-column blocks."""
+    page1_stream = _positioned_content_stream(
+        [
+            (72, 700, 12, "P1-L1 Page one left top"),
+            (330, 700, 12, "P1-R1 Page one right top"),
+            (72, 650, 12, "P1-L2 Page one left bottom"),
+            (330, 650, 12, "P1-R2 Page one right bottom"),
+        ]
+    )
+    page2_stream = _positioned_content_stream(
+        [
+            (72, 700, 20, "P2-H1 Page two heading"),
+            (72, 660, 12, "P2-B1 Page two body block"),
+        ]
+    )
+    path.write_bytes(_assemble(_multi_page_objects([page1_stream, page2_stream])))
+    return path
+
+
+def write_single_column_pdf(path: Path) -> Path:
+    """A 1-page upright single-column PDF with three ordered paragraphs."""
+    items = [
+        (72, 700, 12, "P1 First single-column paragraph."),
+        (72, 660, 12, "P2 Second single-column paragraph."),
+        (72, 620, 12, "P3 Third single-column paragraph."),
+    ]
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path
+
+
+def write_short_two_column_glossary_pdf(
+    path: Path,
+    *,
+    spacing: float = 30.0,
+    right_x: float = 330.0,
+) -> Path:
+    """A 1-page two-column short word list/glossary with a wide page-column gutter."""
+    items: list[tuple[float, float, float, str]] = []
+    for i in range(4):
+        y = 700.0 - i * spacing
+        items.append((72.0, y, 12.0, f"Term L{i + 1}"))
+        items.append((right_x, y, 12.0, f"Def R{i + 1}"))
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path

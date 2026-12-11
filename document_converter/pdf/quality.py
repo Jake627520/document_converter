@@ -8,9 +8,12 @@ This evaluator is strictly rule-based:
 - It does not use an AI model or external APIs.
 - It does not compute CER, WER, or an "accuracy percentage".
 - It does not modify the input document, its pages, or any source PDF.
-- Limitations: reading-order analysis (e.g. multi-column layout order) and
-  table-structure validation are intentionally not performed here because
-  those require layout geometry that this stage does not have.
+- Layout validation: reading-order analysis (e.g. multi-column layout order),
+  heading-hierarchy validation, table-structure validation, and page-to-block
+  correspondence checks run when ``layout_blocks`` and/or ``tables`` are
+  provided to ``evaluate_quality()`` (or directly via
+  ``document_converter.pdf.layout.validate_layout()``). When layout geometry is
+  not supplied, those checks are omitted rather than inventing geometry.
 """
 
 from __future__ import annotations
@@ -20,6 +23,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
+from document_converter.pdf.layout import (
+    CoordinateOrigin,
+    LayoutBlock,
+    TableStructure,
+    validate_layout,
+)
 from document_converter.pdf.page_merger import MergedDocument, merge_page_results
 from document_converter.pdf.page_router import PageResult
 
@@ -53,11 +62,18 @@ def _append_unique(target: list[str], message: str) -> None:
 
 def evaluate_quality(
     document: MergedDocument | Sequence[PageResult],
+    *,
+    layout_blocks: Sequence[LayoutBlock] | None = None,
+    tables: Sequence[TableStructure] | None = None,
+    coordinate_origin: CoordinateOrigin | None = None,
 ) -> QualityReport:
     """Evaluate a ``MergedDocument`` using rule-based diagnostic checks.
 
     If a sequence of ``PageResult`` is provided, it is converted via the
     existing ``merge_page_results()`` function without reimplementing merging.
+    When ``layout_blocks`` and/or ``tables`` are provided, reading-order,
+    heading-hierarchy, table-structure, and page-to-block correspondence checks
+    are also included in the report.
     Never mutates ``document`` and never raises on poor/warning quality.
     """
     merged = (
@@ -211,7 +227,29 @@ def evaluate_quality(
             f"high repeated-line ratio: {repetition_ratio:.3f} (text left unchanged)",
         )
 
-    # 5. Status decision.
+    # 5. Optional layout, heading, table, and page-block correspondence checks.
+    layout_has_issues = False
+    layout_metrics: dict[str, float] = {}
+    if layout_blocks is not None or tables is not None:
+        layout_report = validate_layout(
+            layout_blocks or (),
+            tables=tables or (),
+            coordinate_origin=coordinate_origin,
+            valid_page_numbers=[page.page_number for page in merged.pages],
+        )
+        for warning in layout_report.warnings:
+            _append_unique(warnings, warning)
+        layout_metrics = {
+            "layout_multi_column_pages": layout_report.metrics["multi_column_pages"],
+            "layout_heading_issues": layout_report.metrics["heading_issues"],
+            "layout_table_issues": layout_report.metrics["table_issues"],
+            "layout_correspondence_issues": layout_report.metrics[
+                "correspondence_issues"
+            ],
+        }
+        layout_has_issues = bool(layout_report.warnings)
+
+    # 6. Status decision.
     is_poor = (
         bool(failed_pages)
         or page_coverage < 1.0
@@ -225,6 +263,7 @@ def evaluate_quality(
         or bool(empty_output_page_numbers)
         or replacement_char_ratio >= REPLACEMENT_CHAR_WARNING_THRESHOLD
         or repetition_ratio >= REPETITION_WARNING_THRESHOLD
+        or layout_has_issues
     )
 
     if is_poor:
@@ -234,18 +273,21 @@ def evaluate_quality(
     else:
         status = "good"
 
+    metrics = {
+        "page_coverage": page_coverage,
+        "empty_output_pages": float(len(empty_output_page_numbers)),
+        "empty_output_ratio": empty_output_ratio,
+        "replacement_char_ratio": replacement_char_ratio,
+        "repetition_ratio": repetition_ratio,
+        **layout_metrics,
+    }
+
     return QualityReport(
         total_pages=total_pages,
         processed_pages=processed_pages,
         ocr_pages=ocr_pages,
         failed_pages=failed_pages,
         warnings=warnings,
-        metrics={
-            "page_coverage": page_coverage,
-            "empty_output_pages": float(len(empty_output_page_numbers)),
-            "empty_output_ratio": empty_output_ratio,
-            "replacement_char_ratio": replacement_char_ratio,
-            "repetition_ratio": repetition_ratio,
-        },
+        metrics=metrics,
         status=status,
     )
