@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "origin_note": "All benchmark cases are synthetic documents generated locally at runtime by this repository's own builders (tests/pdf_samples.py and tests/ocr_samples.py) for personal/internal use. Results measure synthetic ground-truth fidelity only and are not a published accuracy score for real-world documents.",
+  "license_note": "Synthetic data generated locally by this project; contains no third-party papers, government files, commercial documents, or user documents.",
+  "cases": [
+    {
+      "id": "digital_en",
+      "description": "Single-page digital English PDF with Flate-compressed text stream.",
+      "builder": "write_text_pdf",
+      "language": "en",
+      "ground_truth": "This is a digital PDF document with readable text stream content used by the converter tests."
+    },
+    {
+      "id": "digital_en_ascii85",
+      "description": "Single-page digital English PDF using ASCII85+Flate stream encoding.",
+      "builder": "write_ascii85_text_pdf",
+      "language": "en",
+      "ground_truth": "This is a digital PDF document with readable text stream content used by the converter tests."
+    },
+    {
+      "id": "digital_zh_hant",
+      "description": "Single-page digital Traditional Chinese PDF with Type0/ToUnicode CMap.",
+      "builder": "write_traditional_chinese_pdf",
+      "language": "zh-Hant",
+      "ground_truth": "這是一份繁體中文數位文件測試內容。"
+    },
+    {
+      "id": "digital_zh_hans",
+      "description": "Single-page digital Simplified Chinese PDF with Type0/ToUnicode CMap.",
+      "builder": "write_simplified_chinese_pdf",
+      "language": "zh-Hans",
+      "ground_truth": "这是一份简体中文数字文档测试内容。"
+    },
+    {
+      "id": "digital_ja",
+      "description": "Single-page digital Japanese PDF with Type0/ToUnicode CMap.",
+      "builder": "write_japanese_pdf",
+      "language": "ja",
+      "ground_truth": "これは日本語テストドキュメントのテキストです。"
+    },
+    {
+      "id": "digital_ko",
+      "description": "Single-page digital Korean PDF with Type0/ToUnicode CMap.",
+      "builder": "write_korean_pdf",
+      "language": "ko",
+      "ground_truth": "이것은 한국어 테스트 문서의 텍스트 내용입니다."
+    },
+    {
+      "id": "scanned_bilingual_ocr",
+      "description": "Single-page scanned bilingual (English + Traditional Chinese) PDF rendered from an installed local font via tests/ocr_samples.py. Skipped if no suitable local font is installed.",
+      "builder": "write_scanned_bilingual_pdf",
+      "language": "en+zh-Hant",
+      "ground_truth": "Quarterly revenue grew\n\n營收成長百分之十二"
+    }
+  ]
+}
