@@ -205,12 +205,42 @@ def _build_case_pdf(case: dict[str, Any], target_dir: Path) -> tuple[Path | None
         return pdf_samples.write_japanese_pdf(pdf_path, text=ground_truth), None
     if builder == "write_korean_pdf":
         return pdf_samples.write_korean_pdf(pdf_path, text=ground_truth), None
-    if builder == "write_scanned_bilingual_pdf":
+    if builder == "write_mixed_cjk_english_pdf":
+        return pdf_samples.write_mixed_cjk_english_pdf(pdf_path, text=ground_truth), None
+    if builder == "write_cjk_table_pdf":
+        rows = case.get("rows", pdf_samples.DEFAULT_CJK_TABLE_ROWS)
+        return pdf_samples.write_cjk_table_pdf(pdf_path, rows=rows), None
+    if builder in {
+        "write_scanned_bilingual_pdf",
+        "write_scanned_zh_hant_pdf",
+        "write_scanned_zh_hans_pdf",
+        "write_scanned_mixed_zh_en_pdf",
+        "write_scanned_zh_table_pdf",
+        "write_scanned_zh_rotated_pdf",
+        "write_scanned_zh_lowres_pdf",
+    }:
         try:
             from tests import ocr_samples
 
-            image = ocr_samples.page()
-            image.save(pdf_path, "PDF", resolution=300.0)
+            resolution = 300.0
+            if builder == "write_scanned_bilingual_pdf":
+                image = ocr_samples.page()
+            elif builder == "write_scanned_zh_hant_pdf":
+                image = ocr_samples.traditional_chinese_page(ground_truth.splitlines())
+            elif builder == "write_scanned_zh_hans_pdf":
+                image = ocr_samples.simplified_chinese_page(ground_truth.splitlines())
+            elif builder == "write_scanned_mixed_zh_en_pdf":
+                image = ocr_samples.mixed_cjk_english_page(ground_truth.splitlines())
+            elif builder == "write_scanned_zh_table_pdf":
+                rows = case.get("rows", ocr_samples.CJK_TABLE_ROWS)
+                image = ocr_samples.chinese_table_page(rows)
+            elif builder == "write_scanned_zh_rotated_pdf":
+                angle = int(case.get("angle", 90))
+                image = ocr_samples.rotated_chinese_page(ground_truth, angle=angle)
+            else:
+                image = ocr_samples.low_resolution_chinese_page(ground_truth)
+                resolution = 72.0
+            image.save(pdf_path, "PDF", resolution=resolution)
             return pdf_path, None
         except (AssertionError, ImportError, OSError) as exc:
             return None, f"scanned sample skipped: {exc}"

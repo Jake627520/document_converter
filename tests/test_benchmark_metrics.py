@@ -9,6 +9,7 @@ import pytest
 from benchmarks.metrics import (
     character_error_rate,
     edit_distance,
+    normalize_unicode,
     tokenize_words,
     word_error_rate,
 )
@@ -109,6 +110,17 @@ def test_metrics_are_repeatable():
     first = (character_error_rate(ref, hyp), word_error_rate(ref, hyp))
     second = (character_error_rate(ref, hyp), word_error_rate(ref, hyp))
     assert first == second
+
+
+def test_metrics_unicode_normalization_option():
+    nfc = "café 測試"
+    nfd = normalize_unicode(nfc, "NFD")
+    assert nfc != nfd
+    assert character_error_rate(nfc, nfd) > 0.0
+    assert character_error_rate(nfc, nfd, normalize="NFC") == 0.0
+    assert word_error_rate(nfc, nfd, normalize="NFC") == 0.0
+    with pytest.raises(ValueError):
+        normalize_unicode("abc", "INVALID")  # type: ignore[arg-type]
 
 
 # --- Runner & report tests ---

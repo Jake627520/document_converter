@@ -51,6 +51,73 @@
       "builder": "write_scanned_bilingual_pdf",
       "language": "en+zh-Hant",
       "ground_truth": "Quarterly revenue grew\n\n營收成長百分之十二"
+    },
+    {
+      "id": "digital_mixed_zh_en",
+      "description": "Single-page digital mixed Traditional Chinese and English PDF with Type0/ToUnicode CMap.",
+      "builder": "write_mixed_cjk_english_pdf",
+      "language": "zh-Hant+en",
+      "ground_truth": "Q4 財務報表 Revenue 成長 15%，API Latency 低於 200ms。"
+    },
+    {
+      "id": "digital_zh_table",
+      "description": "Single-page digital Chinese grid table PDF with Type0/ToUnicode CMap.",
+      "builder": "write_cjk_table_pdf",
+      "language": "zh-Hant",
+      "rows": [
+        ["項目", "數量", "備註"],
+        ["繁體報告", "12", "已完成"],
+        ["簡體資料", "8", "審核中"]
+      ],
+      "ground_truth": "項目 數量 備註\n繁體報告 12 已完成\n簡體資料 8 審核中"
+    },
+    {
+      "id": "scanned_zh_hant_ocr",
+      "description": "Single-page scanned Traditional Chinese PDF with distinctive Traditional glyphs rendered locally via tests/ocr_samples.py.",
+      "builder": "write_scanned_zh_hant_pdf",
+      "language": "zh-Hant",
+      "ground_truth": "繁體中文國家數據測試報告\n系統營運品質驗證完成"
+    },
+    {
+      "id": "scanned_zh_hans_ocr",
+      "description": "Single-page scanned Simplified Chinese PDF with distinctive Simplified glyphs rendered locally via tests/ocr_samples.py.",
+      "builder": "write_scanned_zh_hans_pdf",
+      "language": "zh-Hans",
+      "ground_truth": "简体中文国家数据测试报告\n系统运营质量验证完成"
+    },
+    {
+      "id": "scanned_mixed_zh_en_ocr",
+      "description": "Single-page scanned mixed Chinese and English PDF rendered locally via tests/ocr_samples.py.",
+      "builder": "write_scanned_mixed_zh_en_pdf",
+      "language": "zh-Hant+en",
+      "ground_truth": "Q4 財務報表 Revenue 成長 15%\nAPI 回應時間 Latency 低於 200ms"
+    },
+    {
+      "id": "scanned_zh_table_ocr",
+      "description": "Single-page scanned Chinese grid table PDF rendered locally via tests/ocr_samples.py.",
+      "builder": "write_scanned_zh_table_pdf",
+      "language": "zh-Hant",
+      "rows": [
+        ["項目", "數量", "備註"],
+        ["繁體報告", "12", "已完成"],
+        ["簡體資料", "8", "審核中"]
+      ],
+      "ground_truth": "項目 數量 備註\n繁體報告 12 已完成\n簡體資料 8 審核中"
+    },
+    {
+      "id": "scanned_zh_rotated_90_ocr",
+      "description": "Single-page scanned Traditional Chinese PDF rotated 90 degrees, rendered locally via tests/ocr_samples.py.",
+      "builder": "write_scanned_zh_rotated_pdf",
+      "language": "zh-Hant",
+      "angle": 90,
+      "ground_truth": "繁體中文旋轉與低解析度測試"
+    },
+    {
+      "id": "scanned_zh_lowres_72dpi_ocr",
+      "description": "Single-page intentionally low-resolution (72 DPI) scanned Traditional Chinese PDF rendered locally via tests/ocr_samples.py.",
+      "builder": "write_scanned_zh_lowres_pdf",
+      "language": "zh-Hant",
+      "ground_truth": "繁體中文旋轉與低解析度測試"
     }
   ]
 }
