@@ -26,12 +26,18 @@ from document_converter.pdf import (
     validate_table_structure,
     validate_tables,
 )
+from document_converter.pdf.layout import (
+    _any_page_has_borderless_table,
+    _page_has_borderless_table_grid,
+)
 from tests.pdf_samples import (
+    write_cjk_borderless_table_pdf,
     write_cjk_table_pdf,
     write_heading_hierarchy_pdf,
     write_multi_column_pdf,
     write_multi_page_layout_pdf,
     write_scanned_pdf,
+    write_short_two_column_glossary_pdf,
     write_single_column_pdf,
 )
 
@@ -546,6 +552,66 @@ class TestLayoutHtmlRefinement(unittest.TestCase):
             refined = refine_pdf_html(pdf_path, row_order_html)
 
         self.assertEqual(refined, row_order_html)
+
+
+class TestBorderlessTableDetection(unittest.TestCase):
+    def test_borderless_table_detected_and_multi_column_prose_not_detected(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            borderless = write_cjk_borderless_table_pdf(tmp / "borderless.pdf")
+            multi = write_multi_column_pdf(tmp / "multi.pdf")
+            multi_page = write_multi_page_layout_pdf(tmp / "multi_page.pdf")
+
+            borderless_blocks = extract_pdf_layout_blocks(borderless)
+            multi_blocks = extract_pdf_layout_blocks(multi)
+            multi_page_blocks = extract_pdf_layout_blocks(multi_page)
+
+        self.assertTrue(_page_has_borderless_table_grid(borderless_blocks))
+        self.assertTrue(_any_page_has_borderless_table(borderless_blocks, [1]))
+
+        self.assertFalse(_page_has_borderless_table_grid(multi_blocks))
+        self.assertFalse(_any_page_has_borderless_table(multi_blocks, [1]))
+
+        page1_blocks = [b for b in multi_page_blocks if b.page_number == 1]
+        self.assertFalse(_page_has_borderless_table_grid(page1_blocks))
+        self.assertFalse(_any_page_has_borderless_table(multi_page_blocks, [1]))
+
+    def test_refine_skips_column_rebuild_for_borderless_table(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            pdf_path = write_cjk_borderless_table_pdf(Path(tmp_dir) / "borderless.pdf")
+            row_order_md = "項目 數量 備註 繁體報告 12 已完成 簡體資料 8 審核中"
+            row_order_html = (
+                "<!DOCTYPE html><html><body><div class='page'>"
+                "<p>項目 數量 備註 繁體報告 12 已完成 簡體資料 8 審核中</p>"
+                "</div></body></html>"
+            )
+            self.assertEqual(refine_pdf_markdown(pdf_path, row_order_md), row_order_md)
+            self.assertEqual(refine_pdf_html(pdf_path, row_order_html), row_order_html)
+
+    def test_short_two_column_glossary_not_detected_as_borderless_table(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            tmp = Path(tmp_dir)
+            glossary = write_short_two_column_glossary_pdf(tmp / "glossary.pdf")
+            compact_two_col = write_short_two_column_glossary_pdf(
+                tmp / "compact_two_col.pdf", right_x=200.0
+            )
+            glossary_blocks = extract_pdf_layout_blocks(glossary)
+            compact_blocks = extract_pdf_layout_blocks(compact_two_col)
+
+            self.assertFalse(_page_has_borderless_table_grid(glossary_blocks))
+            self.assertFalse(_any_page_has_borderless_table(glossary_blocks, [1]))
+            # Compact 2-column grid (gap ~86pt <= 144pt) is still treated as a table.
+            self.assertTrue(_page_has_borderless_table_grid(compact_blocks))
+
+            row_order_md = "Term L1 Def R1 Term L2 Def R2 Term L3 Def R3 Term L4 Def R4"
+            refined_md = refine_pdf_markdown(glossary, row_order_md)
+            self.assertEqual(
+                refined_md.split(),
+                [
+                    "Term", "L1", "Term", "L2", "Term", "L3", "Term", "L4",
+                    "Def", "R1", "Def", "R2", "Def", "R3", "Def", "R4",
+                ],
+            )
 
 
 if __name__ == "__main__":

@@ -178,8 +178,12 @@ def build_cjk_pdf_bytes(text: str) -> bytes:
     return _assemble(objects)
 
 
-def build_cjk_table_pdf_bytes(rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS) -> bytes:
-    """Build a minimal valid Type0 PDF containing a drawn grid table with CJK cell text."""
+def build_cjk_table_pdf_bytes(
+    rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS,
+    *,
+    draw_grid: bool = True,
+) -> bytes:
+    """Build a minimal valid Type0 PDF containing a CJK table (with or without grid lines)."""
     char_to_code: dict[str, str] = {}
     bfchar_lines: list[str] = []
     for row in rows:
@@ -192,17 +196,19 @@ def build_cjk_table_pdf_bytes(rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_
 
     cmap_stream = _build_tounicode_cmap(bfchar_lines)
 
-    ops: list[str] = ["0.5 w"]
+    ops: list[str] = []
     x0, y0 = 72, 700
     col_w, row_h = 150, 28
     num_rows = len(rows)
     num_cols = max((len(r) for r in rows), default=0)
-    for r in range(num_rows + 1):
-        y = y0 - r * row_h
-        ops.append(f"{x0} {y} m {x0 + num_cols * col_w} {y} l S")
-    for c in range(num_cols + 1):
-        x = x0 + c * col_w
-        ops.append(f"{x} {y0} m {x} {y0 - num_rows * row_h} l S")
+    if draw_grid:
+        ops.append("0.5 w")
+        for r in range(num_rows + 1):
+            y = y0 - r * row_h
+            ops.append(f"{x0} {y} m {x0 + num_cols * col_w} {y} l S")
+        for c in range(num_cols + 1):
+            x = x0 + c * col_w
+            ops.append(f"{x} {y0} m {x} {y0 - num_rows * row_h} l S")
 
     for r_idx, row in enumerate(rows):
         y = y0 - r_idx * row_h - 19
@@ -255,7 +261,14 @@ def write_mixed_cjk_english_pdf(path: Path, text: str = DEFAULT_MIXED_CJK_EN_TEX
 def write_cjk_table_pdf(
     path: Path, rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS
 ) -> Path:
-    path.write_bytes(build_cjk_table_pdf_bytes(rows))
+    path.write_bytes(build_cjk_table_pdf_bytes(rows, draw_grid=True))
+    return path
+
+
+def write_cjk_borderless_table_pdf(
+    path: Path, rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS
+) -> Path:
+    path.write_bytes(build_cjk_table_pdf_bytes(rows, draw_grid=False))
     return path
 
 
@@ -411,6 +424,29 @@ def write_single_column_pdf(path: Path) -> Path:
         (72, 660, 12, "P2 Second single-column paragraph."),
         (72, 620, 12, "P3 Third single-column paragraph."),
     ]
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path
+
+
+def write_short_two_column_glossary_pdf(
+    path: Path,
+    *,
+    spacing: float = 30.0,
+    right_x: float = 330.0,
+) -> Path:
+    """A 1-page two-column short word list/glossary with a wide page-column gutter."""
+    items: list[tuple[float, float, float, str]] = []
+    for i in range(4):
+        y = 700.0 - i * spacing
+        items.append((72.0, y, 12.0, f"Term L{i + 1}"))
+        items.append((right_x, y, 12.0, f"Def R{i + 1}"))
     path.write_bytes(
         _assemble(
             _page_objects(

@@ -8,10 +8,12 @@ from pathlib import Path
 
 from document_converter.pipeline import convert_one
 from tests.pdf_samples import (
+    write_cjk_borderless_table_pdf,
     write_cjk_table_pdf,
     write_heading_hierarchy_pdf,
     write_multi_column_pdf,
     write_multi_page_layout_pdf,
+    write_short_two_column_glossary_pdf,
     write_single_column_pdf,
 )
 
@@ -331,6 +333,77 @@ class TestPdfConversionReadingOrderAndHeadings(unittest.TestCase):
         text_lines = [line.strip() for line in (result.text or "").splitlines() if line.strip()]
         self.assertEqual(md_lines, expected_cells)
         self.assertEqual(text_lines, expected_cells)
+
+    @unittest.skipUnless(_docling_available(), "docling is not installed")
+    def test_borderless_cjk_table_preserves_row_order_across_engines(self):
+        expected_cells = [
+            "項目",
+            "數量",
+            "備註",
+            "繁體報告",
+            "12",
+            "已完成",
+            "簡體資料",
+            "8",
+            "審核中",
+        ]
+        engines = ["auto", "docling"]
+        if _docling_native_available():
+            engines.append("docling-native")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            pdf_path = write_cjk_borderless_table_pdf(Path(tmp_dir) / "borderless_table.pdf")
+            for engine_name in engines:
+                with self.subTest(engine=engine_name):
+                    result = convert_one(pdf_path, engine_name, "none")
+                    md_cells = (result.markdown or "").split()
+                    text_cells = (result.text or "").split()
+                    parsed = _parse_html_body(result.html or "")
+                    html_cells = " ".join(text for _tag, text in parsed.blocks).split()
+
+                    self.assertEqual(md_cells, expected_cells)
+                    self.assertEqual(text_cells, expected_cells)
+                    self.assertEqual(html_cells, expected_cells)
+
+    @unittest.skipUnless(_docling_available(), "docling is not installed")
+    def test_short_two_column_glossary_preserves_column_order_across_engines(self):
+        expected_tokens = [
+            "Term",
+            "L1",
+            "Term",
+            "L2",
+            "Term",
+            "L3",
+            "Term",
+            "L4",
+            "Def",
+            "R1",
+            "Def",
+            "R2",
+            "Def",
+            "R3",
+            "Def",
+            "R4",
+        ]
+        engines = ["auto", "docling"]
+        if _docling_native_available():
+            engines.append("docling-native")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            pdf_path = write_short_two_column_glossary_pdf(
+                Path(tmp_dir) / "glossary.pdf"
+            )
+            for engine_name in engines:
+                with self.subTest(engine=engine_name):
+                    result = convert_one(pdf_path, engine_name, "none")
+                    md_tokens = (result.markdown or "").split()
+                    text_tokens = (result.text or "").split()
+                    parsed = _parse_html_body(result.html or "")
+                    html_tokens = " ".join(text for _tag, text in parsed.blocks).split()
+
+                    self.assertEqual(md_tokens, expected_tokens)
+                    self.assertEqual(text_tokens, expected_tokens)
+                    self.assertEqual(html_tokens, expected_tokens)
 
 
 if __name__ == "__main__":

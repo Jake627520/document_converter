@@ -750,6 +750,7 @@ def refine_pdf_markdown(
         and not _has_markdown_table(markdown)
         and not _has_markdown_images(markdown)
         and not _any_page_has_vector_rules(path, multi_column_pages)
+        and not _any_page_has_borderless_table(ordered, multi_column_pages)
     ):
         return render_layout_blocks_markdown(ordered)
 
@@ -959,6 +960,138 @@ def _any_page_has_vector_rules(path: Path, page_numbers: Sequence[int]) -> bool:
     return False
 
 
+_BORDERLESS_TABLE_MAX_CELL_CHARS = 15
+_BORDERLESS_TABLE_X_TOLERANCE = 5.0
+_BORDERLESS_TABLE_TWO_COL_MAX_GAP_RATIO = 12.0
+
+
+def _count_aligned_x0(
+    xs_a: Sequence[float],
+    xs_b: Sequence[float],
+    tolerance: float = _BORDERLESS_TABLE_X_TOLERANCE,
+) -> int:
+    """Count one-to-one matches between two sorted sequences of x0 coordinates."""
+    i = 0
+    j = 0
+    matches = 0
+    while i < len(xs_a) and j < len(xs_b):
+        diff = xs_a[i] - xs_b[j]
+        if abs(diff) <= tolerance:
+            matches += 1
+            i += 1
+            j += 1
+        elif diff < 0:
+            i += 1
+        else:
+            j += 1
+    return matches
+
+
+def _page_has_borderless_table_grid(
+    blocks_on_page: Sequence[LayoutBlock],
+    *,
+    max_cell_chars: int = _BORDERLESS_TABLE_MAX_CELL_CHARS,
+    x_tolerance: float = _BORDERLESS_TABLE_X_TOLERANCE,
+    two_col_max_gap_ratio: float = _BORDERLESS_TABLE_TWO_COL_MAX_GAP_RATIO,
+) -> bool:
+    """Return True if positioned blocks on a page form a borderless table grid.
+
+    Groups blocks into horizontal rows by ``bbox.y0`` (within half the block
+    height). A row is table-like when it has at least 2 horizontally separated
+    short cells (<= ``max_cell_chars`` non-whitespace characters). Returns True
+    when at least 2 table-like rows share either:
+    - at least 3 aligned left edges (``x0`` within ``x_tolerance``), or
+    - exactly 2 aligned left edges AND both rows have a modest within-row
+      horizontal gap (``next.x0 - prev.x1 <= two_col_max_gap_ratio * height``),
+      separating compact 2-column tables from two-column word lists/glossaries
+      separated by a wide page-column gutter.
+
+    Limitation: a 2-column borderless table with a very wide horizontal gap
+    between columns (> ``two_col_max_gap_ratio`` times font height, e.g. >144pt
+    at 12pt) is treated as two text columns and read column-major.
+    """
+    positioned = [
+        block
+        for block in blocks_on_page
+        if block.bbox is not None and block.text.strip()
+    ]
+    if len(positioned) < 4:
+        return False
+
+    sorted_by_y = sorted(positioned, key=lambda b: b.bbox.y0)  # type: ignore[union-attr]
+    rows: list[list[LayoutBlock]] = []
+    row_y_anchors: list[float] = []
+    row_y_tols: list[float] = []
+
+    for block in sorted_by_y:
+        assert block.bbox is not None
+        block_tol = max(block.bbox.height * 0.5, 4.0)
+        if not rows or abs(block.bbox.y0 - row_y_anchors[-1]) > max(row_y_tols[-1], block_tol):
+            rows.append([block])
+            row_y_anchors.append(block.bbox.y0)
+            row_y_tols.append(block_tol)
+        else:
+            rows[-1].append(block)
+
+    table_like_rows: list[tuple[list[float], float, float]] = []
+    for row in rows:
+        if len(row) < 2:
+            continue
+        row_sorted = sorted(row, key=lambda b: b.bbox.x0)  # type: ignore[union-attr]
+        if not all(_non_whitespace_len(b.text) <= max_cell_chars for b in row_sorted):
+            continue
+        gaps = [
+            row_sorted[idx + 1].bbox.x0 - row_sorted[idx].bbox.x1  # type: ignore[union-attr]
+            for idx in range(len(row_sorted) - 1)
+        ]
+        if any(gap < 0.0 for gap in gaps):
+            continue
+        font_height = max((b.bbox.height for b in row_sorted), default=0.0)  # type: ignore[union-attr]
+        if font_height <= 0.0:
+            font_height = 12.0
+        table_like_rows.append(
+            ([b.bbox.x0 for b in row_sorted], max(gaps), font_height)  # type: ignore[union-attr]
+        )
+
+    if len(table_like_rows) < 2:
+        return False
+
+    for i in range(len(table_like_rows)):
+        xs_i, max_gap_i, height_i = table_like_rows[i]
+        for j in range(i + 1, len(table_like_rows)):
+            xs_j, max_gap_j, height_j = table_like_rows[j]
+            aligned = _count_aligned_x0(xs_i, xs_j, x_tolerance)
+            if aligned >= 3:
+                return True
+            if (
+                aligned == 2
+                and max_gap_i <= two_col_max_gap_ratio * height_i
+                and max_gap_j <= two_col_max_gap_ratio * height_j
+            ):
+                return True
+
+    return False
+
+
+def _any_page_has_borderless_table(
+    blocks: Sequence[LayoutBlock],
+    page_numbers: Sequence[int],
+) -> bool:
+    """Return True if any given 1-based page has a borderless table grid."""
+    if not page_numbers:
+        return False
+    target_pages = set(page_numbers)
+    by_page: dict[int, list[LayoutBlock]] = defaultdict(list)
+    for block in blocks:
+        if block.page_number in target_pages:
+            by_page[block.page_number].append(block)
+    return any(
+        _page_has_borderless_table_grid(by_page[page_num])
+        for page_num in page_numbers
+        if page_num in by_page
+    )
+
+
 def refine_pdf_html(
     path: Path,
     html_text: str | None,
@@ -1012,6 +1145,7 @@ def refine_pdf_html(
         has_multi_column
         and not has_table_or_media
         and not _any_page_has_vector_rules(path, multi_column_pages)
+        and not _any_page_has_borderless_table(ordered, multi_column_pages)
     ):
         rendered = render_layout_blocks_html(ordered)
         return _replace_html_body(html_text, rendered)
