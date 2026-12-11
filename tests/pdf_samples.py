@@ -9,10 +9,18 @@ way. Tests create them in a temporary directory.
 """
 import base64
 import zlib
+from collections.abc import Sequence
 from pathlib import Path
 
 TEXT_SAMPLE = (
     "This is a digital PDF document with readable text stream content used by the converter tests."
+)
+
+DEFAULT_MIXED_CJK_EN_TEXT = "Q4 財務報表 Revenue 成長 15%，API Latency 低於 200ms。"
+DEFAULT_CJK_TABLE_ROWS: tuple[tuple[str, ...], ...] = (
+    ("項目", "數量", "備註"),
+    ("繁體報告", "12", "已完成"),
+    ("簡體資料", "8", "審核中"),
 )
 
 
@@ -104,12 +112,16 @@ def write_scanned_pdf(path: Path) -> Path:
     return path
 
 
-def build_cjk_pdf_bytes(text: str) -> bytes:
-    """Build a minimal valid Type0 PDF with ToUnicode CMap mapping hex codes to Unicode."""
-    code_units = [f"{i+1:04X}" for i in range(len(text))]
-    unicode_units = [f"{ord(c):04X}" for c in text]
-
-    bfchar_lines = [f"<{c}> <{u}>" for c, u in zip(code_units, unicode_units)]
+def _build_tounicode_cmap(bfchar_lines: list[str]) -> bytes:
+    """Build a Flate-compressed ToUnicode CMap stream (chunked by 100 entries per PDF spec)."""
+    chunks: list[bytes] = []
+    for start in range(0, len(bfchar_lines), 100):
+        batch = bfchar_lines[start : start + 100]
+        chunks.append(
+            f"{len(batch)} beginbfchar\n".encode("ascii")
+            + "\n".join(batch).encode("ascii")
+            + b"\nendbfchar\n"
+        )
     cmap_body = (
         b"/CIDInit /ProcSet findresource begin\n"
         b"12 dict begin\n"
@@ -120,22 +132,86 @@ def build_cjk_pdf_bytes(text: str) -> bytes:
         b"1 begincodespacerange\n"
         b"<0000> <FFFF>\n"
         b"endcodespacerange\n"
-        + f"{len(bfchar_lines)} beginbfchar\n".encode("ascii")
-        + "\n".join(bfchar_lines).encode("ascii")
-        + b"\nendbfchar\n"
-        b"endcmap\n"
+        + b"".join(chunks)
+        + b"endcmap\n"
         b"CMapName currentdict /CMap defineresource pop\n"
         b"end\n"
         b"end\n"
     )
     cmap_compressed = zlib.compress(cmap_body)
-    cmap_stream = (
+    return (
         b"<< /Length " + str(len(cmap_compressed)).encode("ascii")
         + b" /Filter /FlateDecode >>\nstream\n" + cmap_compressed + b"\nendstream"
     )
 
+
+def build_cjk_pdf_bytes(text: str) -> bytes:
+    """Build a minimal valid Type0 PDF with ToUnicode CMap mapping hex codes to Unicode."""
+    code_units = [f"{i+1:04X}" for i in range(len(text))]
+    unicode_units = [f"{ord(c):04X}" for c in text]
+
+    bfchar_lines = [f"<{c}> <{u}>" for c, u in zip(code_units, unicode_units)]
+    cmap_stream = _build_tounicode_cmap(bfchar_lines)
+
     hex_str = "".join(code_units)
     content_body = f"BT /F1 12 Tf 72 712 Td <{hex_str}> Tj ET\n".encode("ascii")
+    content_compressed = zlib.compress(content_body)
+    content_stream = (
+        b"<< /Length " + str(len(content_compressed)).encode("ascii")
+        + b" /Filter /FlateDecode >>\nstream\n" + content_compressed + b"\nendstream"
+    )
+
+    font_desc = b"<< /Type /FontDescriptor /FontName /CustomFont /Flags 4 /Ascent 800 /Descent -200 /CapHeight 800 /ItalicAngle 0 /StemV 80 >>"
+    cid_font = b"<< /Type /Font /Subtype /CIDFontType2 /BaseFont /CustomFont /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor 8 0 R /DW 1000 >>"
+    type0_font = b"<< /Type /Font /Subtype /Type0 /BaseFont /CustomFont /Encoding /Identity-H /DescendantFonts [6 0 R] /ToUnicode 7 0 R >>"
+
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        content_stream,
+        type0_font,
+        cid_font,
+        cmap_stream,
+        font_desc,
+    ]
+    return _assemble(objects)
+
+
+def build_cjk_table_pdf_bytes(rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS) -> bytes:
+    """Build a minimal valid Type0 PDF containing a drawn grid table with CJK cell text."""
+    char_to_code: dict[str, str] = {}
+    bfchar_lines: list[str] = []
+    for row in rows:
+        for cell in row:
+            for ch in cell:
+                if ch not in char_to_code:
+                    code = f"{len(char_to_code) + 1:04X}"
+                    char_to_code[ch] = code
+                    bfchar_lines.append(f"<{code}> <{ord(ch):04X}>")
+
+    cmap_stream = _build_tounicode_cmap(bfchar_lines)
+
+    ops: list[str] = ["0.5 w"]
+    x0, y0 = 72, 700
+    col_w, row_h = 150, 28
+    num_rows = len(rows)
+    num_cols = max((len(r) for r in rows), default=0)
+    for r in range(num_rows + 1):
+        y = y0 - r * row_h
+        ops.append(f"{x0} {y} m {x0 + num_cols * col_w} {y} l S")
+    for c in range(num_cols + 1):
+        x = x0 + c * col_w
+        ops.append(f"{x} {y0} m {x} {y0 - num_rows * row_h} l S")
+
+    for r_idx, row in enumerate(rows):
+        y = y0 - r_idx * row_h - 19
+        for c_idx, cell in enumerate(row):
+            x = x0 + c_idx * col_w + 8
+            hex_str = "".join(char_to_code[ch] for ch in cell)
+            ops.append(f"BT /F1 12 Tf {x} {y} Td <{hex_str}> Tj ET")
+
+    content_body = ("\n".join(ops) + "\n").encode("ascii")
     content_compressed = zlib.compress(content_body)
     content_stream = (
         b"<< /Length " + str(len(content_compressed)).encode("ascii")
@@ -170,6 +246,17 @@ def write_traditional_chinese_pdf(path: Path, text: str = "這是一份繁體中
 
 def write_simplified_chinese_pdf(path: Path, text: str = "这是一份简体中文数字文档测试内容。") -> Path:
     return write_cjk_pdf(path, text)
+
+
+def write_mixed_cjk_english_pdf(path: Path, text: str = DEFAULT_MIXED_CJK_EN_TEXT) -> Path:
+    return write_cjk_pdf(path, text)
+
+
+def write_cjk_table_pdf(
+    path: Path, rows: Sequence[Sequence[str]] = DEFAULT_CJK_TABLE_ROWS
+) -> Path:
+    path.write_bytes(build_cjk_table_pdf_bytes(rows))
+    return path
 
 
 def write_japanese_pdf(path: Path, text: str = "これは日本語テストドキュメントのテキストです。") -> Path:

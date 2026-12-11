@@ -19,7 +19,7 @@ Unavailable engines (for example, `apple-vision` on non-macOS or when `pyobjc-fr
 ## Metrics
 
 - **CER (Character Error Rate)**:
-  `CER = (substitutions + deletions + insertions) / len(ground_truth)` using standard Levenshtein edit distance over Unicode characters. If ground truth is empty, CER is `0.0` when the hypothesis is also empty, and `1.0` otherwise.
+  `CER = (substitutions + deletions + insertions) / len(ground_truth)` using standard Levenshtein edit distance over Unicode characters. If ground truth is empty, CER is `0.0` when the hypothesis is also empty, and `1.0` otherwise. `character_error_rate` also accepts an optional `normalize` parameter (`"NFC"`, `"NFD"`, `"NFKC"`, `"NFKD"`) via `normalize_unicode` when comparing canonically or compatibility-equivalent Unicode sequences.
 - **WER (Word Error Rate)**:
   Same edit-distance formula over tokens produced by splitting on Unicode whitespace (`str.split()`). If ground truth has no tokens, WER is `0.0` when the hypothesis also has no tokens, and `1.0` otherwise.
   - **CJK limitation**: No Chinese word segmenter is used. Because Chinese and Japanese text typically has no whitespace word boundaries, WER is **not** a fair word-level metric for CJK; use **CER** for CJK character-level evaluation.
