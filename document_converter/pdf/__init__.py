@@ -17,6 +17,11 @@ from document_converter.pdf.page_router import (
     plan_page_route,
     route_pdf_pages,
 )
+from document_converter.pdf.quality import (
+    QualityReport,
+    QualityStatus,
+    evaluate_quality,
+)
 
 __all__ = [
     "MergedDocument",
@@ -26,7 +31,10 @@ __all__ = [
     "PageProfile",
     "PageResult",
     "PageRoute",
+    "QualityReport",
+    "QualityStatus",
     "analyze_pdf_pages",
+    "evaluate_quality",
     "merge_page_results",
     "plan_page_route",
     "route_pdf_pages",

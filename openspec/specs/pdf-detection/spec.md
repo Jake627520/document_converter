@@ -86,4 +86,24 @@ The page-result merger MUST combine independent per-page `PageResult` entries in
 - **WHEN** a page has an error, or page numbers contain a gap or duplicate
 - **THEN** the merger records the issue and 1-based page number in `MergedDocument.warnings`, does not invent missing or failed page content, and still merges the remaining pages in order
 
+### Requirement: Evaluate merged page quality with rule-based diagnostics
+The quality evaluator MUST inspect an already-merged `MergedDocument` using local, rule-based checks and return a `QualityReport` (`good`, `warning`, `poor`, or `unknown`) without using AI models, computing CER/WER, mutating the input document, or discarding converted content.
+
+#### Scenario: Clean merged document is rated good
+- **WHEN** all expected 1-based pages are present with non-empty output (or explicitly blank pages), no failed pages, and low replacement-character and repetition ratios
+- **THEN** the evaluator returns `status="good"` with `page_coverage=1.0`
+
+#### Scenario: Failed pages, missing pages, high empty-output risk, or high replacement-character ratio are rated poor
+- **WHEN** a merged document has failed pages, page-number gaps lowering `page_coverage` below `1.0`, substantial empty output on non-blank pages, or a high `U+FFFD` replacement-character ratio
+- **THEN** the evaluator records the 1-based `failed_pages`, metrics, and warnings and returns `status="poor"` without raising or discarding content
+
+#### Scenario: Duplicates, unknown skipped pages, moderate replacement characters, or high repetition are rated warning
+- **WHEN** a merged document is not `poor` but contains duplicate page numbers, unknown skipped pages, moderate `U+FFFD` replacement characters, or repeated non-trivial lines
+- **THEN** the evaluator returns `status="warning"` and leaves the document text unchanged
+
+#### Scenario: Empty merged document is rated unknown
+- **WHEN** the merged document has no page entries
+- **THEN** the evaluator returns `status="unknown"` with `page_coverage=0.0`
+
+
 
