@@ -31,7 +31,9 @@ class DoclingModelOcrTests(unittest.TestCase):
 
     def test_reads_a_photo(self):
         source = self.tmp / "photo.png"
-        page().save(source)
+        # Pillow writes no DPI unless asked, and Docling treats a missing DPI
+        # as 72, which drops the Chinese line. 300 DPI keeps both lines readable.
+        page().save(source, dpi=(300, 300))
         self.assert_read_back(convert_one(source, "auto", "none"))
 
 

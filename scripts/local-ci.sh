@@ -64,6 +64,18 @@ run_fast() {
     exit 1
   fi
   log_pass "Fast test suite passed."
+
+  # Collecting tests/ leaves out test_docling_ocr_models.py unless
+  # REQUIRE_DOCLING_MODELS is set. Name the file so its photo and scanned-PDF
+  # checks always run here.
+  log_step "Stage 1b: Docling model OCR tests"
+  log_info "Running photo and scanned-PDF OCR checks..."
+  "${VENV_PYTEST}" -rs tests/test_docling_ocr_models.py 2>&1 | tee "${STAGE_LOG}"
+  if grep -q "^SKIPPED" "${STAGE_LOG}"; then
+    log_fail "Docling model OCR tests were skipped (listed above as SKIPPED)."
+    exit 1
+  fi
+  log_pass "Docling model OCR tests passed."
 }
 
 run_audit() {
