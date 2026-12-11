@@ -297,3 +297,126 @@ def write_empty_pdf(path: Path) -> Path:
     path.write_bytes(b"")
     return path
 
+
+def _positioned_content_stream(items: Sequence[tuple[float, float, float, str]]) -> bytes:
+    """Build a Flate-compressed content stream from (x, y, font_size, text) items."""
+    ops = [
+        f"BT /F1 {size:g} Tf {x:g} {y:g} Td ({text}) Tj ET"
+        for x, y, size, text in items
+    ]
+    body = ("\n".join(ops) + "\n").encode("latin1")
+    compressed = zlib.compress(body)
+    return (
+        b"<< /Length "
+        + str(len(compressed)).encode("ascii")
+        + b" /Filter /FlateDecode >>\nstream\n"
+        + compressed
+        + b"\nendstream"
+    )
+
+
+def _multi_page_objects(page_streams: Sequence[bytes]) -> list[bytes]:
+    """Assemble a multi-page PDF with shared Type1 Helvetica font."""
+    # Object 1: Catalog, Object 2: Pages, Object 3: Font
+    # For each page i: Page object = 4 + 2*i, Content stream = 5 + 2*i
+    num_pages = len(page_streams)
+    kids_refs = " ".join(f"{4 + 2 * i} 0 R" for i in range(num_pages)).encode("ascii")
+    objects: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [" + kids_refs + b"] /Count "
+        + str(num_pages).encode("ascii")
+        + b" >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    for i, stream in enumerate(page_streams):
+        content_obj_num = 5 + 2 * i
+        objects.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            b"/Resources << /Font << /F1 3 0 R >> >> /Contents "
+            + str(content_obj_num).encode("ascii")
+            + b" 0 R >>"
+        )
+        objects.append(stream)
+    return objects
+
+
+def write_multi_column_pdf(path: Path) -> Path:
+    """A 1-page two-column PDF emitting blocks interleaved (L1, R1, L2, R2) in stream order."""
+    items = [
+        (72, 700, 12, "L1 Left column first paragraph"),
+        (330, 700, 12, "R1 Right column first paragraph"),
+        (72, 650, 12, "L2 Left column second paragraph"),
+        (330, 650, 12, "R2 Right column second paragraph"),
+    ]
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path
+
+
+def write_heading_hierarchy_pdf(path: Path, *, valid: bool = True) -> Path:
+    """A 1-page PDF with heading font sizes (20pt=H1, 16pt=H2, 12pt=body)."""
+    if valid:
+        items = [
+            (72, 720, 20, "Document Title H1"),
+            (72, 680, 16, "Section Overview H2"),
+            (72, 650, 12, "Body paragraph under section overview."),
+        ]
+    else:
+        items = [
+            (72, 720, 16, "Orphan Subheading H2"),
+            (72, 680, 20, "Late Main Title H1"),
+            (72, 650, 12, "Body paragraph after late title."),
+        ]
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path
+
+
+def write_multi_page_layout_pdf(path: Path) -> Path:
+    """A 2-page PDF: page 1 has two columns, page 2 has single-column blocks."""
+    page1_stream = _positioned_content_stream(
+        [
+            (72, 700, 12, "P1-L1 Page one left top"),
+            (330, 700, 12, "P1-R1 Page one right top"),
+            (72, 650, 12, "P1-L2 Page one left bottom"),
+            (330, 650, 12, "P1-R2 Page one right bottom"),
+        ]
+    )
+    page2_stream = _positioned_content_stream(
+        [
+            (72, 700, 20, "P2-H1 Page two heading"),
+            (72, 660, 12, "P2-B1 Page two body block"),
+        ]
+    )
+    path.write_bytes(_assemble(_multi_page_objects([page1_stream, page2_stream])))
+    return path
+
+
+def write_single_column_pdf(path: Path) -> Path:
+    """A 1-page upright single-column PDF with three ordered paragraphs."""
+    items = [
+        (72, 700, 12, "P1 First single-column paragraph."),
+        (72, 660, 12, "P2 Second single-column paragraph."),
+        (72, 620, 12, "P3 Third single-column paragraph."),
+    ]
+    path.write_bytes(
+        _assemble(
+            _page_objects(
+                _positioned_content_stream(items),
+                b"<< /Font << /F1 5 0 R >> >>",
+            )
+        )
+    )
+    return path
