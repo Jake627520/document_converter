@@ -60,6 +60,24 @@ TRADITIONAL_SAMPLE = "".join(ocr_samples.TRADITIONAL_CHINESE_LINES)
 SIMPLIFIED_SAMPLE = "".join(ocr_samples.SIMPLIFIED_CHINESE_LINES)
 
 
+def _native_pdf_available() -> bool:
+    try:
+        import docling.pipeline.native_pdf_pipeline  # noqa: F401
+        import docling_parse  # noqa: F401
+        return True
+    except Exception:
+        return False
+
+
+# These digital CJK checks convert through docling-native. The Linux and
+# Windows jobs that omit Docling have no native PDF reader, so skip rather
+# than fail when that engine is absent.
+requires_native_pdf = pytest.mark.skipif(
+    not _native_pdf_available(),
+    reason="docling-native is not installed",
+)
+
+
 class _EchoEngine(Engine):
     """Offline deterministic engine returning configured text per case ID."""
 
@@ -86,6 +104,7 @@ def _extract_pypdf_text(pdf_path: Path) -> str:
 # --- 1. Traditional Chinese ---
 
 
+@requires_native_pdf
 def test_traditional_chinese_digital_preserves_glyphs_and_zero_cer(tmp_path: Path):
     pdf_path = pdf_samples.write_traditional_chinese_pdf(
         tmp_path / "zh_hant.pdf",
@@ -114,6 +133,7 @@ def test_traditional_chinese_scanned_builder_produces_scanned_pdf(tmp_path: Path
 # --- 2. Simplified Chinese ---
 
 
+@requires_native_pdf
 def test_simplified_chinese_digital_preserves_glyphs_and_zero_cer(tmp_path: Path):
     pdf_path = pdf_samples.write_simplified_chinese_pdf(
         tmp_path / "zh_hans.pdf",
@@ -142,6 +162,7 @@ def test_simplified_chinese_scanned_builder_produces_scanned_pdf(tmp_path: Path)
 # --- 3. Mixed Chinese / English ---
 
 
+@requires_native_pdf
 def test_mixed_cjk_english_digital_retains_both_scripts(tmp_path: Path):
     ground_truth = pdf_samples.DEFAULT_MIXED_CJK_EN_TEXT
     pdf_path = pdf_samples.write_mixed_cjk_english_pdf(
@@ -170,6 +191,7 @@ def test_mixed_cjk_english_scanned_builder_produces_scanned_pdf(tmp_path: Path):
 # --- 4. Chinese Table ---
 
 
+@requires_native_pdf
 def test_chinese_table_digital_retains_all_cells(tmp_path: Path):
     rows = pdf_samples.DEFAULT_CJK_TABLE_ROWS
     pdf_path = pdf_samples.write_cjk_table_pdf(tmp_path / "zh_table.pdf", rows=rows)

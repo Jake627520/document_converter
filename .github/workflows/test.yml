@@ -50,6 +50,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,web]"
 
+      - name: Install a font with Chinese glyphs for the drawn page
+        run: sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
+
+      - name: Verify CJK font discovery
+        run: bash scripts/prepare-ci-env.sh --fonts
+
       - name: Run test suite with coverage
         run: |
           pytest --cov=document_converter --cov-report=term-missing --cov-report=xml --cov-fail-under=80 \
@@ -90,6 +96,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,web]"
 
+      - name: Ensure a CJK font is available
+        run: bash scripts/prepare-ci-env.sh --ensure-fonts --fonts
+
       - name: Run the test suite
         run: pytest -rs --ignore=tests/test_release_packaging.py
 
@@ -104,11 +113,10 @@ jobs:
     # extra the way a from-source user does, from PyPI only, and runs the suite
     # with nothing skipped.
     #
-    # HF_HUB_OFFLINE stops Docling from downloading layout or OCR models: no
-    # test checks model output, and a download would make the job slower and
-    # dependent on Hugging Face. The model pipeline therefore fails fast and
-    # the engine chain falls back to docling-native, as it does on a machine
-    # without the models.
+    # Layout models are warmed with network access, then pytest runs with
+    # HF_HUB_OFFLINE=1 so tests reuse the cache and do not download mid-run.
+    # Without that cache, conversion failed with a missing snapshot while
+    # outgoing traffic was disabled.
     #
     # It runs on Windows as well, so Docling and PDF conversion are checked
     # there.
@@ -124,8 +132,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      HF_HUB_OFFLINE: "1"
 
     steps:
       - name: Checkout repository
@@ -143,7 +149,27 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[dev,web,docling]"
 
+      - name: Install a font with Chinese glyphs on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
+
+      - name: Ensure a CJK font is available
+        run: bash scripts/prepare-ci-env.sh --ensure-fonts --fonts
+
+      - name: Cache Docling and Hugging Face models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/docling
+          key: hf-docling-offline-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}
+
+      - name: Warm Docling layout models
+        run: bash scripts/prepare-ci-env.sh --warm-docling-models --docling-parse
+
       - name: Run the test suite with nothing skipped
+        env:
+          HF_HUB_OFFLINE: "1"
         run: |
           # `shell: bash` runs with -eo pipefail, so a failing pytest fails the
           # step through tee; -rs lists each skip as a "SKIPPED" line.
@@ -180,6 +206,9 @@ jobs:
       - name: Install a font with Chinese glyphs for the drawn page
         run: sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
 
+      - name: Verify CJK font discovery
+        run: bash scripts/prepare-ci-env.sh --fonts
+
       - name: Install the project with the docling extra
         run: |
           python -m pip install --upgrade pip
@@ -201,8 +230,10 @@ jobs:
     # scanned PDF. REQUIRE_APPLE_VISION makes tests/conftest.py collect that
     # module even if PyObjC failed to install, so it fails instead of
     # vanishing. The office extra runs the Word/PowerPoint/Excel tests too.
-    # macos-latest is Apple Silicon, like the app; the repo is public, so
-    # these minutes are free.
+    # The docling extra is installed as well: office-only installs bring
+    # docling-slim without docling-parse, and the full suite converts PDFs
+    # through that parser. macos-latest is Apple Silicon, like the app; the
+    # repo is public, so these minutes are free.
     name: Tests on macOS with Apple Vision OCR
     runs-on: macos-latest
     timeout-minutes: 25
@@ -220,10 +251,13 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
-      - name: Install the project with the apple-vision and office extras
+      - name: Install the project with the apple-vision, office, and docling extras
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev,web,apple-vision,office]"
+          pip install -e ".[dev,web,apple-vision,office,docling]"
+
+      - name: Verify CJK fonts and docling-parse
+        run: bash scripts/prepare-ci-env.sh --fonts --docling-parse
 
       - name: Read text back through Apple Vision
         run: pytest -rs tests/test_apple_vision_macos.py tests/test_apple_vision.py

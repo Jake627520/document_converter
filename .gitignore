@@ -62,6 +62,9 @@ checkpoints/
 huggingface/
 torch_cache/
 
+# Agent scratch files must not be staged by a broad git add
+.agent-scratch/
+
 # OS specific files
 .DS_Store
 Thumbs.db
