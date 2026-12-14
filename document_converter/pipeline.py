@@ -1,5 +1,6 @@
 import concurrent.futures
 import hashlib
+import tempfile
 from pathlib import Path
 from .engines.base import EngineError
 from .engines.docling_engine import DoclingEngine
@@ -10,6 +11,13 @@ from .engines.command_engine import MarkerEngine, MinerUEngine
 from .engines.text_direct_engine import TextDirectEngine
 from .models import ConversionResult, ImageMode, no_text_recovered_message
 from .detector import inspect_pdf, PdfProfile
+from .pdf.ocr_recovery import (
+    DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS,
+    DEFAULT_MAX_OCR_RETRIES,
+    iter_fallback_engines,
+    run_with_retries,
+)
+from .pdf.page_router import _write_single_page_pdf
 from .writer import write_result
 from .formats import SUPPORTED
 
@@ -75,40 +83,232 @@ def choose_engine(name: str, path: Path, profile: PdfProfile | None = None):
     else:
         return [engines["docling"]]
 
-def convert_one(path: Path, engine_name: str, image_mode: ImageMode) -> ConversionResult:
-    if not path.exists():
-        raise FileNotFoundError(f"Input file not found: {path}")
+def _apply_pdf_profile_notes(result: ConversionResult, profile: PdfProfile | None) -> None:
+    if not profile:
+        return
+    result.metadata["pdf_profile"] = profile
+    if profile.classification == "scanned":
+        result.warnings.append(
+            f"Scanned PDF detected ({profile.page_count} pages, {profile.total_chars} text chars). "
+            f"Text recovery depends on OCR support in the {result.engine} engine; "
+            "check the output before relying on it."
+        )
+    elif profile.classification == "hybrid":
+        result.warnings.append(
+            f"Sparse text or mixed PDF detected ({profile.page_count} pages, {profile.total_chars} text chars). "
+            f"Some content may require OCR support in the {result.engine} engine."
+        )
 
-    profile: PdfProfile | None = None
-    if path.suffix.lower() == ".pdf":
-        try:
-            profile = inspect_pdf(path)
-        except Exception:
-            profile = None
 
+def _inspect_pdf_profile(path: Path) -> PdfProfile | None:
+    if path.suffix.lower() != ".pdf":
+        return None
+    try:
+        return inspect_pdf(path)
+    except Exception:
+        return None
+
+
+def _convert_with_engines(path: Path, engine_name: str, image_mode: ImageMode) -> ConversionResult:
+    """Whole-document engine loop. Successful output is unchanged from the previous convert_one path."""
+    profile = _inspect_pdf_profile(path)
     errors: list[str] = []
     failures: list[Exception] = []
     for engine in choose_engine(engine_name, path, profile=profile):
         try:
             result = engine.convert(path, image_mode)
-            if profile:
-                result.metadata["pdf_profile"] = profile
-                if profile.classification == "scanned":
-                    result.warnings.append(
-                        f"Scanned PDF detected ({profile.page_count} pages, {profile.total_chars} text chars). "
-                        f"Text recovery depends on OCR support in the {result.engine} engine; "
-                        "check the output before relying on it."
-                    )
-                elif profile.classification == "hybrid":
-                    result.warnings.append(
-                        f"Sparse text or mixed PDF detected ({profile.page_count} pages, {profile.total_chars} text chars). "
-                        f"Some content may require OCR support in the {result.engine} engine."
-                    )
+            _apply_pdf_profile_notes(result, profile)
             return result
         except Exception as e:
             errors.append(f"{engine.name}: {e}")
             failures.append(e)
     raise EngineError("All engines failed:\n" + "\n".join(errors), failures=failures)
+
+
+def _pdf_page_count(path: Path) -> int:
+    try:
+        import pypdf
+
+        return len(pypdf.PdfReader(str(path)).pages)
+    except Exception:
+        pass
+    try:
+        import fitz
+
+        with fitz.open(str(path)) as doc:
+            return len(doc)
+    except Exception:
+        return 0
+
+
+def _convert_isolated_page(
+    page_pdf: Path,
+    engine_name: str,
+    image_mode: ImageMode,
+    page_number: int,
+    warnings: list[str],
+) -> ConversionResult:
+    """Convert one isolated page PDF without re-entering convert_one recovery."""
+    profile = _inspect_pdf_profile(page_pdf)
+    errors: list[str] = []
+    failures: list[Exception] = []
+    engines = choose_engine(engine_name, page_pdf, profile=profile)
+    for engine in iter_fallback_engines(engines, max_attempts=DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS):
+        if not engine.can_handle(page_pdf):
+            continue
+
+        def _once(current=engine) -> ConversionResult:
+            return current.convert(page_pdf, image_mode)
+
+        def _on_retry(
+            retry_number: int,
+            max_retries: int,
+            exc: Exception,
+            current=engine,
+        ) -> None:
+            warnings.append(
+                f"page {page_number} retry {retry_number}/{max_retries}: {current.name}: {exc}"
+            )
+
+        try:
+            result = run_with_retries(
+                _once,
+                max_retries=DEFAULT_MAX_OCR_RETRIES,
+                on_retry=_on_retry,
+            )
+            _apply_pdf_profile_notes(result, profile)
+            return result
+        except Exception as e:
+            errors.append(f"{engine.name}: {e}")
+            failures.append(e)
+    detail = "\n".join(errors) if errors else "no engine available"
+    raise EngineError("All engines failed:\n" + detail, failures=failures)
+
+
+def recover_failed_pdf_via_pages(
+    path: Path,
+    engine_name: str,
+    image_mode: ImageMode,
+    original_error: EngineError,
+) -> ConversionResult | None:
+    """Recover a failed whole-document PDF by converting isolated pages.
+
+    Uses the same engine selection as convert_one for each single-page PDF.
+    Does not call convert_one, route_pdf_pages, or native pypdf extraction.
+    Per-page Docling JSON cannot be merged into a faithful document export, so
+    json_text is left unset and that limitation is recorded in metadata.
+    """
+    try:
+        page_count = _pdf_page_count(path)
+    except Exception:
+        return None
+    if page_count < 1:
+        return None
+
+    markdown_parts: list[str] = []
+    text_parts: list[str] = []
+    html_parts: list[str] = []
+    html_faithful = True
+    assets: dict[str, bytes] = {}
+    warnings: list[str] = [
+        "Whole-document PDF conversion failed; recovered pages independently."
+    ]
+    engines_used: list[str] = []
+    recovered_pages: list[int] = []
+    failed_pages: list[int] = []
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        for page_number in range(1, page_count + 1):
+            page_pdf = tmp_root / f"page_{page_number}.pdf"
+            try:
+                _write_single_page_pdf(path, page_number, page_pdf)
+            except Exception as exc:
+                failed_pages.append(page_number)
+                warnings.append(f"page {page_number} failed: {exc}")
+                continue
+            try:
+                page_result = _convert_isolated_page(
+                    page_pdf,
+                    engine_name,
+                    image_mode,
+                    page_number,
+                    warnings,
+                )
+            except Exception as exc:
+                failed_pages.append(page_number)
+                warnings.append(f"page {page_number} failed: {exc}")
+                continue
+
+            recovered_pages.append(page_number)
+            if page_result.engine and page_result.engine not in engines_used:
+                engines_used.append(page_result.engine)
+            if page_result.markdown:
+                markdown_parts.append(page_result.markdown)
+            if page_result.text:
+                text_parts.append(page_result.text)
+            if page_result.html:
+                html_parts.append(page_result.html)
+            else:
+                html_faithful = False
+            assets.update(page_result.assets)
+            for warning in page_result.warnings:
+                if warning not in warnings:
+                    warnings.append(warning)
+
+    markdown = "\n\n".join(part for part in markdown_parts if part.strip())
+    text = "\n\n".join(part for part in text_parts if part.strip())
+    html = "\n".join(html_parts) if html_faithful and html_parts else None
+    engine = ",".join(engines_used) if engines_used else "page-recovery"
+    result = ConversionResult(
+        source=path,
+        engine=engine,
+        markdown=markdown or None,
+        text=text or None,
+        html=html,
+        # Concatenating page-level JSON would invent a document structure that
+        # no engine actually produced. Keep honest markdown/text instead.
+        json_text=None,
+        assets=assets,
+        warnings=warnings,
+        metadata={
+            "page_recovery": True,
+            "page_recovery_pages": recovered_pages,
+            "page_recovery_failed_pages": failed_pages,
+            "page_recovery_json": (
+                "omitted; per-page conversion JSON cannot be assembled into a "
+                "faithful whole-document export"
+            ),
+            "page_recovery_original_error": str(original_error),
+        },
+    )
+    profile = _inspect_pdf_profile(path)
+    if profile:
+        result.metadata["pdf_profile"] = profile
+    if not result.has_recovered_text():
+        return None
+    return result
+
+
+def convert_one(path: Path, engine_name: str, image_mode: ImageMode) -> ConversionResult:
+    if not path.exists():
+        raise FileNotFoundError(f"Input file not found: {path}")
+
+    try:
+        return _convert_with_engines(path, engine_name, image_mode)
+    except EngineError as exc:
+        # Successful whole-document conversion already returned. Page recovery
+        # runs only after every selected engine failed, and only for PDFs.
+        if path.suffix.lower() == ".pdf" and str(exc).startswith("All engines failed"):
+            recovered = recover_failed_pdf_via_pages(
+                path,
+                engine_name,
+                image_mode,
+                original_error=exc,
+            )
+            if recovered is not None:
+                return recovered
+        raise
 
 def _process_single_item(
     path: Path,
