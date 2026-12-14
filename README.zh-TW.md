@@ -9,6 +9,11 @@
 這個專案怎麼做出來的，以及十個「看起來沒問題、查了才知道有問題」的缺陷：
 見[案例研究](docs/case-study/README.zh-TW.md)。
 
+如何判斷轉換品質、各引擎限制、支援平台，以及合成基準測試：見
+[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。英文版與简体中文版分別在
+[docs/ocr-quality.md](docs/ocr-quality.md) 與
+[docs/ocr-quality.zh-CN.md](docs/ocr-quality.zh-CN.md)。
+
 ---
 
 ## 1. 可以轉換什麼
@@ -175,7 +180,7 @@ uv pip install -e .
   pip install -e ".[apple-vision]"
   ```
 
-Windows 上的原始碼安裝已在 CI 驗證：CI 在 `windows-latest`（Python 3.12）安裝 web extra，整套測試通過。Markdown 與純文字的轉換，以及瀏覽器工作台，都能在 Windows 上使用。另一個 job 加裝 `docling` extra，測試全數通過、沒有任何 skip，所以有文字層的 PDF 也能在 Windows 上轉換。CI 不下載 Docling 模型，所以模型流程（版面、表格、OCR）尚未在 Windows 上驗證。
+Windows 上的原始碼安裝，預期在 Python 3.11 到 3.14 執行。`.github/workflows/test.yml` 仍定義 `windows` job（web extra、不含 Docling）以及 `windows-latest` 上的 `docling` job。在 `main` 的 `24ae0eb`，Test & Coverage 流程讓這些 job 失敗。無 Docling 的 Windows job 失敗，是因為合成 OCR 頁需要該 runner 沒有的 CJK 字型，而且沒有安裝 Docling。Docling Windows job 的 16 項失敗裡，10 項是缺少 CJK 字型，6 項是版面模型不在 Hugging Face 快取裡，而 `HF_HUB_OFFLINE=1` 擋住了下載。本專案的本機驗證是 `bash scripts/local-ci.sh --fast`。該次本機結果與 GitHub job 結果寫在[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。離線的 Docling job 仍不下載 Docling 模型，所以那些 job 不會檢查模型流程（版面、表格、OCR）。Linux 的 `docling-models` job 會下載模型，在同一次 `main` 執行中通過。
 
 在 Windows 上，`docling-native` 不會把頁面畫成圖片：Docling 的頁面渲染器在 Windows 上，背景執行緒結束時會弄壞記憶體（[docling-parse #357](https://github.com/docling-project/docling-parse/issues/357)），造成轉換隨機當機。文字、Markdown 與 HTML 的結果不變，只是 Docling JSON 裡沒有每一頁的縮圖。Docling 的模型流程需要這些頁面圖片，所以仍會渲染，在 docling-parse 修好之前仍有這個風險。
 
@@ -195,8 +200,11 @@ document-converter web             # http://127.0.0.1:8765 ; --port 8766 for ano
 document-converter convert paper.pdf --to md
 document-converter convert paper.pdf --to md --to html --to json --to txt
 document-converter convert ./documents --to md --output ./converted
+document-converter inspect paper.pdf
 document-converter list-engines
 ```
+
+`inspect` 會回報 PDF 是否有文字層。轉換後請閱讀警告。寫出的檔案仍可能有 OCR 錯誤、缺頁，或被攤平的表格。如何判斷輸出，見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 指定引擎：
 
@@ -265,8 +273,7 @@ Docling 時，`auto` 會用它。文件裡的圖片仍保留為圖片，不會�
 
 `apple-vision` 使用 Apple 的 Vision 框架，也就是「照片」App 能選取圖中文字的那套辨識器。
 它把 PDF 每一頁以 300 dpi 轉成圖片後辨識，再依行與行之間的距離組回段落。
-每次轉換都會附上警告，提醒文字是辨識出來的、使用前請核對。CI 兩種都驗證：
-一頁畫上英文與繁體中文的頁面，分別由 Linux 上的 Docling 模型與 Apple Silicon Mac 上的 Vision 讀回。
+每次轉換都會附上警告，提醒文字是辨識出來的、使用前請核對。Docling OCR 之前，本專案會把 180 度上下顛倒的掃描頁與照片轉正。GitHub 仍定義一個 Linux job，用 Docling 模型讀回一頁畫上英文與繁體中文的頁面，以及一個 macOS job，用 Vision 讀回同一頁。在 `main` 的 `24ae0eb`，Linux 模型 job 通過。macOS job 的 Vision 讀回步驟通過，之後的整套測試因缺少 `docling-parse` 失敗。本機 `scripts/local-ci.sh --fast` 的 Stage 1b 會跑 `tests/test_docling_ocr_models.py`。這台 Mac 上 `apple-vision` 為 `not detected`，因為缺少 Vision 與 objc，所以本 README 不引用 Apple Vision 正確率。CJK 掃描請用 CER 判斷。細節見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 ### 選用引擎
 
@@ -286,6 +293,13 @@ ModelScope 下載模型檔（`mineru-models-download`）。本專案只執行 `m
 每個引擎都產生同一種標準化的轉換結果，再由 writer 轉成你要的輸出格式。
 解析與輸出彼此分離，所以新增輸入或輸出格式時不必修改 CLI。
 引擎都透過 `document_converter/engines/` 裡的轉接層（adapter）接入；輸出序列化集中在 `writer.py`。
+
+轉換成功時，仍以整份文件執行。轉換器會先分類 PDF（`inspect` 最多抽樣 10 頁）。
+對 Docling 的 PDF 輸出，若數位文字層蓋得住轉換後的文字，版面修正可能還原雙欄閱讀順序、把無框線表格留在列順序，或依字級還原標題階層。
+若 PDF 上所選引擎全部失敗，轉換會以有上限的重試，逐頁再轉一次。部分恢復會寫出 Markdown 與純文字，並省略 Docling JSON。
+整份轉換成功但沒有恢復出文字時，不會再逐頁重試。
+
+`document_converter/pdf/` 裡的函式庫可以分析每一頁、把每頁送到原生抽取、OCR 或跳過、依頁碼合併，並回傳規則式品質報告。CLI 不會印出這份報告。如何解讀它、以及它不代表什麼，見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 ### 用到哪些技術
 
@@ -347,12 +361,21 @@ document-converter web
 要跑本專案對自己做的那套檢查：
 
 ```bash
-pip install -e ".[dev,web]"
+pip install -e ".[dev,web,docling]"
+bash scripts/local-ci.sh --fast
 python -m pytest
 document-converter --help
 document-converter list-engines
 python3 scripts/packaging/audit_notices.py --profile pdf   # 需要網路
 ```
+
+`scripts/local-ci.sh --fast` 會跑單元測試、Docling 模型 OCR 測試，以及釘選的 PDF 回歸檢查；只要有任何測試被 skip，就會失敗。本機合成基準測試是：
+
+```bash
+.venv/bin/python -m benchmarks.run_benchmark --output-dir outputs/benchmarks
+```
+
+GitHub 仍有 Linux、Windows、macOS 與 Docling 模型的 Test & Coverage job。目前 `main` 上有幾個 job 因環境原因失敗（缺少 CJK 字型、未安裝 Docling、模型快取缺失且對外流量關閉、macOS 缺少 `docling-parse`）。見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 打包 macOS App 需要 Apple Silicon Mac，流程見
 [`docs-release/macos.md`](docs-release/macos.md)。
@@ -378,7 +401,7 @@ python3 scripts/packaging/audit_notices.py --profile pdf   # 需要網路
 
 這是個人專案，公開是為了讓人閱讀與使用。它以現狀提供，**不承諾支援、不承諾回答問題、
 不承諾修復問題，也不承諾持續維護**。Issue 與 pull request 可能不會得到回覆。
-處理重要文件前請先檢查輸出結果：各引擎的限制在上面都有說明，每次轉換也都會記錄成警告。
+處理重要文件前請先檢查輸出結果：各引擎的限制在上面、在[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)都有說明，每次轉換也都會記錄成警告。
 
 ## 8. 授權
 
