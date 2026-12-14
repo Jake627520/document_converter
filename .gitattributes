@@ -2,3 +2,9 @@
 # SHA-256 is recorded beside them, so a checkout must not rewrite their line
 # endings (Git on Windows turns LF into CRLF by default).
 scripts/packaging/sdist-notices/** -text
+
+# Pinned PDF regression text. SHA-256 is computed after LF normalization, and
+# a Windows checkout should still keep LF so later rewrites do not churn.
+tests/fixtures/regression/lock.json text eol=lf
+tests/fixtures/regression/lock.sha256 text eol=lf
+tests/fixtures/regression/expected/*.md text eol=lf

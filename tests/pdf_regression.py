@@ -50,6 +50,25 @@ def sha256_file(path: Path) -> str:
     return sha256_bytes(path.read_bytes())
 
 
+def lf_bytes(data: bytes) -> bytes:
+    """Return text bytes with CRLF and CR line endings normalized to LF."""
+    return data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+
+
+def sha256_text_file(path: Path) -> str:
+    """Hash a text pin after LF normalization so a CRLF checkout still matches.
+
+    Content changes still change the digest. PDF pins keep ``sha256_file``
+    because those bytes are binary.
+    """
+    return sha256_bytes(lf_bytes(Path(path).read_bytes()))
+
+
+def write_utf8_lf(path: Path, text: str) -> None:
+    """Write UTF-8 text with LF newlines. Path.write_text uses CRLF on Windows."""
+    Path(path).write_text(text, encoding="utf-8", newline="\n")
+
+
 def canonical_markdown(text: str | None) -> str:
     """Normalize newlines and a single trailing newline so stored files match."""
     value = (text or "").replace("\r\n", "\n").replace("\r", "\n")
@@ -150,7 +169,7 @@ def verify_fixture_tree(
         failures.append(f"missing lock hash sidecar: {sidecar}")
     else:
         pinned = sidecar.read_text(encoding="utf-8").strip()
-        actual = sha256_file(lock_path)
+        actual = sha256_text_file(lock_path)
         if actual != pinned:
             failures.append(
                 f"lock.json sha256 mismatch: expected {pinned}, got {actual}"
@@ -192,7 +211,7 @@ def verify_fixture_tree(
                 if not expected_path.is_file():
                     failures.append(f"{case_id}/{engine}: missing expected file {rel}")
                     continue
-                digest = sha256_file(expected_path)
+                digest = sha256_text_file(expected_path)
                 if digest != spec.get("sha256"):
                     failures.append(
                         f"{case_id}/{engine}: expected Markdown {rel} sha256 mismatch: "
@@ -224,7 +243,7 @@ def _expected_text(fixtures_dir: Path, spec: Mapping[str, Any]) -> str:
 def _write_expected(path: Path, markdown: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = canonical_markdown(markdown)
-    path.write_text(text + "\n", encoding="utf-8")
+    write_utf8_lf(path, text + "\n")
 
 
 def update_expected_output(fixtures_dir: Path) -> RegressionReport:
@@ -265,7 +284,7 @@ def update_expected_output(fixtures_dir: Path) -> RegressionReport:
             _write_expected(fixtures_dir / native_rel, native_md)
             expected[BASELINE_ENGINE] = {
                 "file": native_rel,
-                "sha256": sha256_file(fixtures_dir / native_rel),
+                "sha256": sha256_text_file(fixtures_dir / native_rel),
             }
             try:
                 used, docling_md = _convert_markdown(pdf, "docling")
@@ -287,7 +306,7 @@ def update_expected_output(fixtures_dir: Path) -> RegressionReport:
                     _write_expected(fixtures_dir / docling_rel, docling_md)
                     expected["docling"] = {
                         "file": docling_rel,
-                        "sha256": sha256_file(fixtures_dir / docling_rel),
+                        "sha256": sha256_text_file(fixtures_dir / docling_rel),
                     }
             report.checked_cases.append(case_id)
             report.notes.append(f"updated {case_id}")
@@ -295,8 +314,8 @@ def update_expected_output(fixtures_dir: Path) -> RegressionReport:
     if report.failures:
         return report
     lock_path = fixtures_dir / LOCK_NAME
-    lock_path.write_text(dump_lock(lock), encoding="utf-8")
-    (fixtures_dir / LOCK_HASH_NAME).write_text(sha256_file(lock_path) + "\n", encoding="utf-8")
+    write_utf8_lf(lock_path, dump_lock(lock))
+    write_utf8_lf(fixtures_dir / LOCK_HASH_NAME, sha256_text_file(lock_path) + "\n")
     return report
 
 

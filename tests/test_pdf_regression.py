@@ -19,7 +19,9 @@ from tests.pdf_regression import (
     run_regression,
     sha256_bytes,
     sha256_file,
+    sha256_text_file,
     verify_fixture_tree,
+    write_utf8_lf,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,13 +109,13 @@ class PdfRegressionFixtureLockTests(unittest.TestCase):
                 with self.subTest(case=case["id"], engine=engine):
                     path = DEFAULT_FIXTURES_DIR / spec["file"]
                     self.assertTrue(path.is_file(), f"missing expected Markdown: {path}")
-                    self.assertEqual(sha256_file(path), spec["sha256"])
+                    self.assertEqual(sha256_text_file(path), spec["sha256"])
 
     def test_lock_file_hash_is_pinned(self):
         sidecar = DEFAULT_FIXTURES_DIR / "lock.sha256"
         self.assertTrue(sidecar.is_file(), "lock.sha256 sidecar is required")
         pinned = sidecar.read_text(encoding="utf-8").strip()
-        self.assertEqual(sha256_file(DEFAULT_FIXTURES_DIR / "lock.json"), pinned)
+        self.assertEqual(sha256_text_file(DEFAULT_FIXTURES_DIR / "lock.json"), pinned)
 
 
 class PdfRegressionTamperTests(unittest.TestCase):
@@ -127,7 +129,7 @@ class PdfRegressionTamperTests(unittest.TestCase):
             lock = load_lock(fixtures)
             spec = next(iter(lock["cases"][0]["expected"].values()))
             path = fixtures / spec["file"]
-            path.write_text(path.read_text(encoding="utf-8") + "TAMPERED\n", encoding="utf-8")
+            write_utf8_lf(path, path.read_text(encoding="utf-8") + "TAMPERED\n")
             failures = verify_fixture_tree(fixtures)
             self.assertTrue(failures)
             joined = "\n".join(failures)
@@ -153,7 +155,52 @@ class PdfRegressionTamperTests(unittest.TestCase):
             lock_path = fixtures / "lock.json"
             data = json.loads(lock_path.read_text(encoding="utf-8"))
             data["cases"][0]["pdf_sha256"] = "0" * 64
-            lock_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+            write_utf8_lf(lock_path, json.dumps(data, indent=2) + "\n")
+            failures = verify_fixture_tree(fixtures)
+            self.assertTrue(failures)
+            self.assertRegex("\n".join(failures).lower(), r"lock|sha-?256|hash")
+
+    def _crlf_copy(self, dest: Path) -> Path:
+        fixtures = self._copy_fixtures(dest)
+        text_files = [
+            fixtures / "lock.json",
+            fixtures / "lock.sha256",
+            *sorted((fixtures / "expected").glob("*.md")),
+        ]
+        for path in text_files:
+            lf = path.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+            path.write_bytes(lf.replace(b"\n", b"\r\n"))
+        return fixtures
+
+    def test_crlf_line_endings_keep_text_pins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixtures = self._crlf_copy(Path(tmp) / "regression")
+            self.assertEqual(verify_fixture_tree(fixtures), [])
+
+    def test_content_tampering_is_detected_on_a_crlf_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixtures = self._crlf_copy(Path(tmp) / "regression")
+            lock = load_lock(fixtures)
+            spec = next(iter(lock["cases"][0]["expected"].values()))
+            path = fixtures / spec["file"]
+            original = path.read_bytes().replace(b"\r\n", b"\n")
+            tampered = original + b"TAMPERED\n"
+            path.write_bytes(tampered.replace(b"\n", b"\r\n"))
+            failures = verify_fixture_tree(fixtures)
+            self.assertTrue(failures)
+            joined = "\n".join(failures)
+            self.assertIn(spec["file"], joined)
+            self.assertRegex(joined.lower(), r"sha-?256|hash")
+
+    def test_lock_content_tampering_is_detected_on_a_crlf_tree(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixtures = self._crlf_copy(Path(tmp) / "regression")
+            lock_path = fixtures / "lock.json"
+            data = json.loads(lock_path.read_text(encoding="utf-8"))
+            data["cases"][0]["pdf_sha256"] = "0" * 64
+            write_utf8_lf(lock_path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+            crlf = lock_path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+            lock_path.write_bytes(crlf)
             failures = verify_fixture_tree(fixtures)
             self.assertTrue(failures)
             self.assertRegex("\n".join(failures).lower(), r"lock|sha-?256|hash")
@@ -190,6 +237,7 @@ class PdfRegressionScriptTests(unittest.TestCase):
             text=True,
         )
 
+    @unittest.skipUnless(_docling_native_available(), "docling-native is not installed")
     def test_script_exits_nonzero_on_expected_output_regression(self):
         with tempfile.TemporaryDirectory() as tmp:
             fixtures = self._copy_fixtures(Path(tmp) / "regression")
@@ -199,11 +247,14 @@ class PdfRegressionScriptTests(unittest.TestCase):
             spec = case["expected"][engine]
             path = fixtures / spec["file"]
             original = path.read_text(encoding="utf-8")
-            path.write_text(original.replace("Page two heading", "Page two heading changed"), encoding="utf-8")
-            spec["sha256"] = sha256_file(path)
+            write_utf8_lf(
+                path,
+                original.replace("Page two heading", "Page two heading changed"),
+            )
+            spec["sha256"] = sha256_text_file(path)
             lock_path = fixtures / "lock.json"
-            lock_path.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            (fixtures / "lock.sha256").write_text(sha256_file(lock_path) + "\n", encoding="utf-8")
+            write_utf8_lf(lock_path, json.dumps(lock, indent=2, ensure_ascii=False) + "\n")
+            write_utf8_lf(fixtures / "lock.sha256", sha256_text_file(lock_path) + "\n")
             completed = self._run_script(fixtures)
             self.assertNotEqual(completed.returncode, 0, completed.stdout + completed.stderr)
             combined = completed.stdout + completed.stderr
@@ -222,11 +273,11 @@ class PdfRegressionScriptTests(unittest.TestCase):
                 kept = "\n".join(
                     line for line in text.splitlines() if not line.startswith(("P2-", "# P2-"))
                 )
-                path.write_text(kept + ("\n" if kept else ""), encoding="utf-8")
-                spec["sha256"] = sha256_file(path)
+                write_utf8_lf(path, kept + ("\n" if kept else ""))
+                spec["sha256"] = sha256_text_file(path)
             lock_path = fixtures / "lock.json"
-            lock_path.write_text(json.dumps(lock, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            (fixtures / "lock.sha256").write_text(sha256_file(lock_path) + "\n", encoding="utf-8")
+            write_utf8_lf(lock_path, json.dumps(lock, indent=2, ensure_ascii=False) + "\n")
+            write_utf8_lf(fixtures / "lock.sha256", sha256_text_file(lock_path) + "\n")
             completed = self._run_script(fixtures)
             self.assertNotEqual(completed.returncode, 0, completed.stdout + completed.stderr)
             combined = completed.stdout + completed.stderr
