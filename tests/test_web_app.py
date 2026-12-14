@@ -1,4 +1,5 @@
 """OpenSpec CHG-005: local web workbench behavior and security boundaries."""
+import asyncio
 import io
 import json
 import shutil
@@ -149,6 +150,83 @@ class WebAppTests(TestCase):
             response = self.client.post("/convert", content=b"x" * 100,
                                         headers={"content-type": "application/octet-stream"})
         self.assertEqual(response.status_code, 413)
+
+    def test_rejects_chunked_body_over_limit_without_content_length(self):
+        # TestClient always sends Content-Length, so drive ASGI with a chunked
+        # multipart body and no Content-Length header.
+        boundary = "----WebKitFormBoundary7MA4YWxkTrZu0gW"
+
+        def build_multipart(file_bytes: bytes) -> bytes:
+            parts = [
+                f"--{boundary}\r\n".encode(),
+                b'Content-Disposition: form-data; name="target"\r\n\r\n',
+                b"md\r\n",
+                f"--{boundary}\r\n".encode(),
+                b'Content-Disposition: form-data; name="files"; filename="big.bin"\r\n',
+                b"Content-Type: application/octet-stream\r\n\r\n",
+                file_bytes,
+                b"\r\n",
+                f"--{boundary}--\r\n".encode(),
+            ]
+            return b"".join(parts)
+
+        async def post_chunked(body: bytes, chunk_size: int = 50):
+            chunks = [body[i:i + chunk_size] for i in range(0, len(body), chunk_size)]
+            idx = {"i": 0}
+            started = {}
+            body_out = bytearray()
+
+            async def receive():
+                i = idx["i"]
+                if i < len(chunks):
+                    chunk = chunks[i]
+                    idx["i"] += 1
+                    return {
+                        "type": "http.request",
+                        "body": chunk,
+                        "more_body": i + 1 < len(chunks),
+                    }
+                return {"type": "http.request", "body": b"", "more_body": False}
+
+            async def send(message):
+                if message["type"] == "http.response.start":
+                    started["status"] = message["status"]
+                    started["headers"] = dict(message.get("headers", []))
+                elif message["type"] == "http.response.body":
+                    body_out.extend(message.get("body", b""))
+
+            scope = {
+                "type": "http",
+                "asgi": {"version": "3.0"},
+                "http_version": "1.1",
+                "method": "POST",
+                "scheme": "http",
+                "path": "/convert",
+                "raw_path": b"/convert",
+                "query_string": b"",
+                "headers": [
+                    (b"host", b"127.0.0.1"),
+                    (
+                        b"content-type",
+                        f"multipart/form-data; boundary={boundary}".encode(),
+                    ),
+                ],
+                "client": ("127.0.0.1", 12345),
+                "server": ("127.0.0.1", 8765),
+            }
+            await web_app.app(scope, receive, send)
+            return started.get("status"), bytes(body_out), started.get("headers", {})
+
+        limit = 64
+        with mock.patch.object(web_app, "MAX_REQUEST_BYTES", limit):
+            status, body, headers = asyncio.run(post_chunked(build_multipart(b"x" * 200)))
+        self.assertEqual(status, 413)
+        self.assertEqual(headers.get(b"content-type"), b"text/plain; charset=utf-8")
+        explanation = (
+            f"整個上傳請求不得超過 {web_app.size_limit(limit)}。"
+            "請減少檔案數量或分批轉換。"
+        )
+        self.assertIn(explanation.encode("utf-8"), body)
 
 
 def _native_pdf_available():
