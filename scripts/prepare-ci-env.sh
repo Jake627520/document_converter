@@ -2,13 +2,17 @@
 # prepare-ci-env.sh: reusable CI and local setup/verify for document_converter.
 #
 # Modes (combine flags; each prints PASS or FAIL):
-#   --fonts                 Verify a CJK font from tests/ocr_samples.py is present.
+#   --fonts                 Verify a CJK font is present. Checks the same paths
+#                           as tests/ocr_samples.py without importing that
+#                           module, so this can run before Pillow is installed.
 #   --ensure-fonts          If none is present, download an open CJK face into
 #                           ~/.cache/document-converter/fonts, then verify.
 #   --docling-parse         Import docling_parse and print its version.
-#   --warm-docling-models   Download Docling layout and table models (network
-#                           allowed). RapidOCR is skipped: the offline Docling
-#                           job converts digital PDFs, not scans.
+#   --warm-docling-models   Download Docling layout, table, and RapidOCR models
+#                           (network allowed) into ~/.cache/docling/models and
+#                           print DOCLING_ARTIFACTS_PATH for HF_HUB_OFFLINE runs.
+#                           RapidOCR is included because artifacts_path mode
+#                           initializes OCR even for digital PDFs.
 #   --all                   Run --fonts, --docling-parse, and --warm-docling-models.
 #
 # Python is taken from .venv/bin/python when that file exists, otherwise from
@@ -65,20 +69,43 @@ done
 FONT_URL="https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
 
 verify_fonts() {
+  # Keep this list aligned with tests/ocr_samples.py FONTS. Do not import that
+  # module here: it needs Pillow, and some CI jobs check fonts before install.
   "${PYTHON}" - <<'PY'
+import os
 from pathlib import Path
-import sys
 
-sys.path.insert(0, ".")
-from tests.ocr_samples import FONTS
+downloaded = Path.home() / ".cache" / "document-converter" / "fonts"
+windows_fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+fonts = (
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+    "/System/Library/Fonts/Hiragino Sans GB.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/msjh.ttc",
+    "C:/Windows/Fonts/simsun.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\msjh.ttc",
+    r"C:\Windows\Fonts\simsun.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+    str(windows_fonts / "msyh.ttc"),
+    str(windows_fonts / "msjh.ttc"),
+    str(windows_fonts / "simsun.ttc"),
+    str(windows_fonts / "simhei.ttf"),
+    str(downloaded / "NotoSansSC-wght.ttf"),
+    str(downloaded / "wqy-zenhei.ttc"),
+)
 
-for candidate in FONTS:
+for candidate in fonts:
     if Path(candidate).is_file():
         print(f"PASS: CJK font found: {candidate}")
         raise SystemExit(0)
 
 print("FAIL: no CJK font found among:")
-for candidate in FONTS:
+for candidate in fonts:
     print(f"  {candidate}")
 raise SystemExit(1)
 PY
@@ -124,9 +151,21 @@ print(f"PASS: docling_parse {version} from {docling_parse.__file__}")
 PY
 }
 
+docling_artifacts_path() {
+  # Native home path with forward slashes, so Windows Python and Git Bash agree.
+  "${PYTHON}" - <<'PY'
+from pathlib import Path
+print((Path.home() / ".cache" / "docling" / "models").as_posix())
+PY
+}
+
 warm_docling_models() {
-  # Layout snapshot is what HF_HUB_OFFLINE tests need; table structure is used
-  # by the Docling table-conversion checks in the same suite.
+  # download_models writes local_dir folders under cache_dir/models. Runtime
+  # with artifacts_path unset looks in the Hugging Face hub cache instead, so
+  # HF_HUB_OFFLINE tests must set DOCLING_ARTIFACTS_PATH to this directory.
+  # Table structure is used by the Docling table-conversion checks. RapidOCR
+  # is required because the default PDF pipeline initializes OCR even for
+  # digital pages, and artifacts_path refuses a download at that point.
   if ! "${PYTHON}" - <<'PY'
 from docling.utils.model_downloader import download_models
 
@@ -136,13 +175,19 @@ download_models(
     with_tableformer=True,
     with_code_formula=False,
     with_picture_classifier=False,
-    with_rapidocr=False,
+    with_rapidocr=True,
 )
-print("PASS: Docling layout and table models are cached")
+print("PASS: Docling layout, table, and RapidOCR models are cached")
 PY
   then
     echo "FAIL: could not warm Docling model cache"
     return 1
+  fi
+  local artifacts_path
+  artifacts_path="$(docling_artifacts_path)"
+  echo "PASS: set DOCLING_ARTIFACTS_PATH=${artifacts_path} for HF_HUB_OFFLINE runs"
+  if [[ -n "${GITHUB_ENV:-}" ]]; then
+    echo "DOCLING_ARTIFACTS_PATH=${artifacts_path}" >> "${GITHUB_ENV}"
   fi
 }
 

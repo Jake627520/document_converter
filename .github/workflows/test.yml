@@ -113,10 +113,14 @@ jobs:
     # extra the way a from-source user does, from PyPI only, and runs the suite
     # with nothing skipped.
     #
-    # Layout models are warmed with network access, then pytest runs with
-    # HF_HUB_OFFLINE=1 so tests reuse the cache and do not download mid-run.
-    # Without that cache, conversion failed with a missing snapshot while
-    # outgoing traffic was disabled.
+    # Layout, table, and RapidOCR models are warmed with network access, then
+    # pytest runs with HF_HUB_OFFLINE=1 and DOCLING_ARTIFACTS_PATH pointing at
+    # the warmed ~/.cache/docling/models tree. Runtime without that path looks
+    # in the Hugging Face hub cache, not the local_dir folders download_models
+    # writes, so conversion failed with a missing snapshot while outgoing
+    # traffic was disabled. Artifacts-path mode also requires RapidOCR files
+    # on disk because the default PDF pipeline initializes OCR even for
+    # digital pages.
     #
     # It runs on Windows as well, so Docling and PDF conversion are checked
     # there.
@@ -171,6 +175,10 @@ jobs:
         env:
           HF_HUB_OFFLINE: "1"
         run: |
+          # Path.home() is the native home on Ubuntu and on Windows Python.
+          # Git Bash $HOME can be /c/Users/... which Windows pathlib does not
+          # treat as that directory.
+          export DOCLING_ARTIFACTS_PATH="$(python -c 'from pathlib import Path; print((Path.home() / ".cache" / "docling" / "models").as_posix())')"
           # `shell: bash` runs with -eo pipefail, so a failing pytest fails the
           # step through tee; -rs lists each skip as a "SKIPPED" line.
           pytest -rs --ignore=tests/test_release_packaging.py 2>&1 | tee docling-tests.log
@@ -206,13 +214,13 @@ jobs:
       - name: Install a font with Chinese glyphs for the drawn page
         run: sudo apt-get install -y --no-install-recommends fonts-wqy-zenhei
 
-      - name: Verify CJK font discovery
-        run: bash scripts/prepare-ci-env.sh --fonts
-
       - name: Install the project with the docling extra
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev,docling]"
+
+      - name: Verify CJK font discovery
+        run: bash scripts/prepare-ci-env.sh --fonts
 
       - name: Cache the Hugging Face models
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
