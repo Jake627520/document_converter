@@ -76,6 +76,11 @@ run_fast() {
     exit 1
   fi
   log_pass "Docling model OCR tests passed."
+
+  log_step "Stage 1c: PDF regression"
+  log_info "Checking pinned synthetic PDF fixtures and Markdown output..."
+  "${VENV_PYTHON}" scripts/check_pdf_regression.py
+  log_pass "PDF regression check passed."
 }
 
 run_audit() {

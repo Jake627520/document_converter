@@ -1,0 +1,184 @@
+{
+  "schema_version": 1,
+  "origin_note": "Synthetic PDFs generated at runtime by tests/pdf_samples.py. PDF bytes are gitignored; this lock pins each builder's output and the stored expected Markdown.",
+  "cases": [
+    {
+      "id": "text",
+      "builder": "write_text_pdf",
+      "pdf_sha256": "a67c49892bbb8b88b43858ec8e2b78a9f49874a18cdd8d65161199b5fc506b49",
+      "pages": [
+        {
+          "number": 1,
+          "markers": [
+            "This is a digital PDF document with readable text stream content used by the converter tests."
+          ]
+        }
+      ],
+      "expected": {
+        "docling-native": {
+          "file": "expected/text.docling-native.md",
+          "sha256": "42089322b9f7ba1d411f3231b7c30dd48f477233c98bcc504e4176fd9184154a"
+        },
+        "docling": {
+          "file": "expected/text.docling.md",
+          "sha256": "42089322b9f7ba1d411f3231b7c30dd48f477233c98bcc504e4176fd9184154a"
+        }
+      }
+    },
+    {
+      "id": "traditional_chinese",
+      "builder": "write_traditional_chinese_pdf",
+      "pdf_sha256": "e22bf2bc451464c59392839c48958ea7b8a8dc795b6c79ac71d18a0cff4b10e3",
+      "pages": [
+        {
+          "number": 1,
+          "markers": [
+            "這是一份繁體中文數位文件測試內容。"
+          ]
+        }
+      ],
+      "expected": {
+        "docling-native": {
+          "file": "expected/traditional_chinese.docling-native.md",
+          "sha256": "d10ca50060f50354461ec4c1fd62fbe7d0d289dd8fc95a54f54fb66551a3b0ac"
+        },
+        "docling": {
+          "file": "expected/traditional_chinese.docling.md",
+          "sha256": "d10ca50060f50354461ec4c1fd62fbe7d0d289dd8fc95a54f54fb66551a3b0ac"
+        }
+      }
+    },
+    {
+      "id": "mixed",
+      "builder": "write_mixed_cjk_english_pdf",
+      "pdf_sha256": "05d4dfa531affc35576bb666bf25f257decf196ac4b1991f94f11910b61edd07",
+      "pages": [
+        {
+          "number": 1,
+          "markers": [
+            "Q4 財務報表 Revenue 成長 15%，API Latency 低於 200ms。"
+          ]
+        }
+      ],
+      "expected": {
+        "docling-native": {
+          "file": "expected/mixed.docling-native.md",
+          "sha256": "8ce1f35ea2cf828f9bab4a6398336c664e92fc95886af6bc804b05e14b941108"
+        },
+        "docling": {
+          "file": "expected/mixed.docling.md",
+          "sha256": "8ce1f35ea2cf828f9bab4a6398336c664e92fc95886af6bc804b05e14b941108"
+        }
+      }
+    },
+    {
+      "id": "cjk_table",
+      "builder": "write_cjk_table_pdf",
+      "pdf_sha256": "9d1c9e6a41dba8ee5e7c061b6026499bffa715f266560f4cb18d1d3269d91c2c",
+      "pages": [
+        {
+          "number": 1,
+          "markers": [
+            "項目",
+            "繁體報告",
+            "簡體資料"
+          ]
+        }
+      ],
+      "expected": {
+        "docling-native": {
+          "file": "expected/cjk_table.docling-native.md",
+          "sha256": "af5b8ab1f62fec3414238e6a5b72188170766e78ef987ec7e6e35175368c473d"
+        },
+        "docling": {
+          "file": "expected/cjk_table.docling.md",
+          "sha256": "48da67da8dd4377aa35b7ef1e53318d5175df81d568abda9ab6b2778537f3b43"
+        }
+      }
+    },
+    {
+      "id": "multi_column",
+      "builder": "write_multi_column_pdf",
+      "pdf_sha256": "1cb22437c8e4df24638ca8b06ee52a30e7856fe20e5a72ffe8579bb3bb39927e",
+      "pages": [
+        {
+          "number": 1,
+          "markers": [
+            "L1 Left column first paragraph",
+            "L2 Left column second paragraph",
+            "R1 Right column first paragraph",
+            "R2 Right column second paragraph"
+          ]
+        }
+      ],
+      "expected": {
+        "docling-native": {
+          "file": "expected/multi_column.docling-native.md",
+          "sha256": "4530a53a82beb09fed2a4bab81e7f1b20d8382b378b464564e345197bf3925d7"
+        },
+        "docling": {
+          "file": "expected/multi_column.docling.md",
+          "sha256": "4530a53a82beb09fed2a4bab81e7f1b20d8382b378b464564e345197bf3925d7"
+        }
+      }
+    },
+    {
+      "id": "headings",
+      "builder": "write_heading_hierarchy_pdf",
+      "pdf_sha256": "35dc8b52ad6fb45552ba951febe532b49ef3a4d4bf816b647390067dd44bff1d",
+      "pages": [
+        {
+          "number": 1,
+          "markers": [
+            "Document Title H1",
+            "Section Overview H2",
+            "Body paragraph under section overview."
+          ]
+        }
+      ],
+      "expected": {
+        "docling-native": {
+          "file": "expected/headings.docling-native.md",
+          "sha256": "24492f8dbd93094e72849b22524f1f53c83c320d743bfc81b0f6b6c80f0cb150"
+        },
+        "docling": {
+          "file": "expected/headings.docling.md",
+          "sha256": "24492f8dbd93094e72849b22524f1f53c83c320d743bfc81b0f6b6c80f0cb150"
+        }
+      }
+    },
+    {
+      "id": "multi_page",
+      "builder": "write_multi_page_layout_pdf",
+      "pdf_sha256": "a0b953ca0075cfd19552562d48ad025c89e982f480e06a94413a76b474442577",
+      "pages": [
+        {
+          "number": 1,
+          "markers": [
+            "P1-L1 Page one left top",
+            "P1-L2 Page one left bottom",
+            "P1-R1 Page one right top",
+            "P1-R2 Page one right bottom"
+          ]
+        },
+        {
+          "number": 2,
+          "markers": [
+            "P2-H1 Page two heading",
+            "P2-B1 Page two body block"
+          ]
+        }
+      ],
+      "expected": {
+        "docling-native": {
+          "file": "expected/multi_page.docling-native.md",
+          "sha256": "8256bc96f3201cda10b85e16485d24f7336ab01fd51434c58df186b645e75473"
+        },
+        "docling": {
+          "file": "expected/multi_page.docling.md",
+          "sha256": "8256bc96f3201cda10b85e16485d24f7336ab01fd51434c58df186b645e75473"
+        }
+      }
+    }
+  ]
+}
