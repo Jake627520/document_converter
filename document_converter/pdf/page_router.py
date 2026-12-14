@@ -16,6 +16,15 @@ from typing import Literal
 from document_converter.engines.apple_vision_engine import AppleVisionOcrEngine
 from document_converter.engines.base import Engine
 from document_converter.engines.docling_engine import DoclingEngine
+from document_converter.pdf.ocr_recovery import (
+    DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS,
+    DEFAULT_MAX_OCR_RETRIES,
+    iter_fallback_engines,
+    recover_ocr_page,
+    run_with_retries,
+    validate_max_fallback_attempts,
+    validate_max_ocr_retries,
+)
 from document_converter.pdf.page_analyzer import (
     PageClassification,
     PageProfile,
@@ -141,20 +150,32 @@ def _extract_ocr_page(
     path: Path,
     page_number: int,
     engines: Sequence[Engine] | None = None,
+    *,
+    max_ocr_retries: int = DEFAULT_MAX_OCR_RETRIES,
+    max_fallback_attempts: int = DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS,
+    retry_warnings: list[str] | None = None,
 ) -> PageExtraction:
-    """Run whole-page OCR on a single 1-based PDF page using available local engines."""
-    candidates = list(engines) if engines is not None else _default_local_ocr_engines()
+    """Run whole-page OCR on a single 1-based PDF page using available local engines.
+
+    Each engine is retried up to ``max_ocr_retries`` extra times. Fallback then
+    tries the next unseen engine name and stops at ``max_fallback_attempts``.
+    """
+    retries = validate_max_ocr_retries(max_ocr_retries)
+    fallback_attempts = validate_max_fallback_attempts(max_fallback_attempts)
+    candidates = engines if engines is not None else _default_local_ocr_engines()
     errors: list[str] = []
+    warnings_out = retry_warnings if retry_warnings is not None else []
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         page_pdf = Path(tmp_dir) / f"page_{page_number}.pdf"
         _write_single_page_pdf(path, page_number, page_pdf)
 
-        for engine in candidates:
+        for engine in iter_fallback_engines(candidates, max_attempts=fallback_attempts):
             if not engine.can_handle(page_pdf):
                 continue
-            try:
-                result = engine.convert(page_pdf, "none")
+
+            def _convert_once(current: Engine = engine) -> PageExtraction:
+                result = current.convert(page_pdf, "none")
                 markdown = (result.markdown or "").strip()
                 text = (result.text or markdown).strip()
                 return PageExtraction(
@@ -163,6 +184,27 @@ def _extract_ocr_page(
                     engine=result.engine,
                     warnings=list(result.warnings),
                 )
+
+            def _on_retry(
+                retry_number: int,
+                max_retries: int,
+                exc: Exception,
+                current: Engine = engine,
+            ) -> None:
+                warnings_out.append(
+                    f"page {page_number} (ocr) retry {retry_number}/{max_retries}: "
+                    f"{current.name}: {exc}"
+                )
+
+            try:
+                extracted = run_with_retries(
+                    _convert_once,
+                    max_retries=retries,
+                    on_retry=_on_retry,
+                )
+                if retry_warnings is None:
+                    extracted.warnings = warnings_out + extracted.warnings
+                return extracted
             except Exception as exc:
                 errors.append(f"{engine.name}: {exc}")
 
@@ -177,6 +219,8 @@ def route_pdf_pages(
     native_handler: PageHandler | None = None,
     ocr_handler: PageHandler | None = None,
     ocr_engines: Sequence[Engine] | None = None,
+    max_ocr_retries: int = DEFAULT_MAX_OCR_RETRIES,
+    max_ocr_fallback_attempts: int = DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS,
 ) -> list[PageResult]:
     """Route every page of a PDF independently and return per-page PageResult entries.
 
@@ -188,11 +232,15 @@ def route_pdf_pages(
 
     One page failing does not stop the remaining pages; the failure is recorded
     in that page's ``error`` and ``warnings`` with its 1-based page number.
+    OCR pages retry transient handler failures up to ``max_ocr_retries`` extra
+    times. Engine fallback is finite: each engine name is tried once, and the
+    walk stops at ``max_ocr_fallback_attempts``.
     """
     path = Path(path)
     page_profiles = list(profiles) if profiles is not None else analyze_pdf_pages(path)
     native_fn = native_handler or _extract_native_page
-    ocr_fn = ocr_handler or (lambda p, n: _extract_ocr_page(p, n, engines=ocr_engines))
+    retries = validate_max_ocr_retries(max_ocr_retries)
+    fallback_attempts = validate_max_fallback_attempts(max_ocr_fallback_attempts)
 
     results: list[PageResult] = []
     for profile in page_profiles:
@@ -217,9 +265,21 @@ def route_pdf_pages(
             )
             continue
 
-        handler = native_fn if route == "native" else ocr_fn
+        retry_warnings: list[str] = []
         try:
-            extracted = handler(path, profile.page_number)
+            if route == "ocr":
+                extracted = recover_ocr_page(
+                    path,
+                    profile.page_number,
+                    ocr_handler=ocr_handler,
+                    engines=ocr_engines,
+                    max_ocr_retries=retries,
+                    max_fallback_attempts=fallback_attempts,
+                    warnings=retry_warnings,
+                )
+                warnings.extend(retry_warnings)
+            else:
+                extracted = native_fn(path, profile.page_number)
             warnings.extend(extracted.warnings)
             results.append(
                 PageResult(
@@ -233,6 +293,9 @@ def route_pdf_pages(
                 )
             )
         except Exception as exc:
+            for warning in retry_warnings:
+                if warning not in warnings:
+                    warnings.append(warning)
             warnings.append(f"page {profile.page_number} ({route}) failed: {exc}")
             results.append(
                 PageResult(

@@ -25,6 +25,12 @@ from document_converter.pdf.layout import (
     validate_table_structure,
     validate_tables,
 )
+from document_converter.pdf.ocr_recovery import (
+    DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS,
+    DEFAULT_MAX_OCR_RETRIES,
+    recover_ocr_page,
+    run_with_retries,
+)
 from document_converter.pdf.page_analyzer import (
     PageClassification,
     PageProfile,
@@ -58,6 +64,8 @@ __all__ = [
     "LayoutValidationReport",
     "MergedDocument",
     "MergedPage",
+    "DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS",
+    "DEFAULT_MAX_OCR_RETRIES",
     "PageBlockCorrespondence",
     "PageClassification",
     "PageExtraction",
@@ -76,11 +84,13 @@ __all__ = [
     "extract_pdf_layout_blocks",
     "merge_page_results",
     "plan_page_route",
+    "recover_ocr_page",
     "refine_pdf_html",
     "refine_pdf_markdown",
     "render_layout_blocks_html",
     "render_layout_blocks_markdown",
     "route_pdf_pages",
+    "run_with_retries",
     "validate_heading_hierarchy",
     "validate_layout",
     "validate_page_block_correspondence",
