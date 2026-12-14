@@ -10,6 +10,10 @@ machine; nothing is uploaded to a remote service.
 How it was built, and the ten defects that looked fine until they were checked:
 the [case study](docs/case-study/README.md), also in [繁體中文](docs/case-study/README.zh-TW.md) and [简体中文](docs/case-study/README.zh-CN.md).
 
+How to judge conversion quality, engine limits, platforms, and the synthetic
+benchmark: [OCR and PDF conversion quality](docs/ocr-quality.md), also in
+[繁體中文](docs/ocr-quality.zh-TW.md) and [简体中文](docs/ocr-quality.zh-CN.md).
+
 ---
 
 ## 1. What it converts
@@ -191,12 +195,20 @@ Choose the installation tier that matches your needs:
   pip install -e ".[apple-vision]"
   ```
 
-On Windows, a source install is checked in CI: a job installs it with the web
-extra on `windows-latest` (Python 3.12) and the test suite passes. Converting
-Markdown and plain text, and the browser workbench, work there. A second job
-adds the `docling` extra and passes with no test skipped, so text-layer PDFs
-convert on Windows too. CI downloads no Docling models, so the model pipeline
-(layout, tables, OCR) has not been checked on Windows.
+On Windows, a source install is meant to run from Python 3.11 to 3.14.
+`.github/workflows/test.yml` still defines a `windows` job (web extra, no
+Docling) and a `docling` job on `windows-latest`. On `main` at `24ae0eb`, the
+Test & Coverage workflow failed those jobs. The no-Docling Windows job failed
+because the synthetic OCR pages need a CJK font that runner did not have, and
+Docling was not installed. The Docling Windows job had 16 failures: 10 of
+those 16 were missing CJK fonts, and 6 of those 16 were the layout-model
+snapshot missing from the Hugging Face cache while `HF_HUB_OFFLINE=1`
+blocked the download. Local verification on this project is `bash scripts/local-ci.sh --fast`.
+The quality page records that run and the GitHub job results:
+[OCR and PDF conversion quality](docs/ocr-quality.md). CI still downloads no
+Docling models on the offline Docling jobs, so the model pipeline (layout,
+tables, OCR) is not checked by those jobs. The Linux `docling-models` job does
+download models and, on the same `main` run, passed.
 
 On Windows, `docling-native` does not render page images: Docling's page
 renderer corrupts memory there when its worker threads exit
@@ -223,8 +235,14 @@ MinerU included — but it never installs one.
 document-converter convert paper.pdf --to md
 document-converter convert paper.pdf --to md --to html --to json --to txt
 document-converter convert ./documents --to md --output ./converted
+document-converter inspect paper.pdf
 document-converter list-engines
 ```
+
+`inspect` reports whether a PDF has a text layer. After conversion, read the
+warnings. A written file can still have OCR mistakes, missing pages, or a
+flattened table. How to judge that output is in
+[OCR and PDF conversion quality](docs/ocr-quality.md).
 
 Choose an engine explicitly:
 
@@ -302,9 +320,17 @@ are supported, and `auto` picks whichever is installed:
 `apple-vision` uses Apple's Vision framework, the same recognizer that lets
 Photos select text in a picture. It renders each PDF page at 300 dpi, reads
 it, and rebuilds paragraphs from the gaps between lines. Every conversion
-carries a warning that the text was recognized and should be checked. CI
-checks both: a page drawn with English and Traditional Chinese is read back by
-Docling's models on Linux and by Vision on an Apple Silicon Mac.
+carries a warning that the text was recognized and should be checked. Before
+Docling OCR, this project rotates 180-degree upside-down scanned pages and
+photos upright. GitHub still defines a Linux job that reads a drawn English
+and Traditional Chinese page back through Docling's models, and a macOS job
+that reads the same page through Vision. On `main` at `24ae0eb`, the Linux
+model job passed. The macOS job's Vision read-back step passed, then the later
+full suite failed because `docling-parse` was missing. Local Stage 1b of
+`scripts/local-ci.sh --fast` runs `tests/test_docling_ocr_models.py`. On this
+Mac, `apple-vision` is `not detected` because Vision and objc are missing, so
+this README does not quote Apple Vision accuracy. CJK scans should be judged
+with CER. Details are in [OCR and PDF conversion quality](docs/ocr-quality.md).
 
 ### Optional engines
 
@@ -327,6 +353,21 @@ into the requested outputs. Parsing stays separate from rendering, so an input
 format or an output can be added without touching the CLI. Engines sit behind
 adapters in `document_converter/engines/`; output serialization lives in
 `writer.py`.
+
+A successful conversion still runs as a whole document. The converter first
+classifies the PDF (`inspect` uses up to 10 sampled pages). For Docling PDF
+output, layout refinement may restore multi-column reading order, keep a
+borderless table in row order, or restore heading levels from font size, when
+the digital text layer covers the converted text. If every selected engine
+fails on a PDF, conversion retries isolated pages with bounded retries. Partial
+recovery writes Markdown and text and omits Docling JSON. A successful
+conversion that recovered no text is not retried page by page.
+
+Library helpers in `document_converter/pdf/` can analyze every page, route each
+page to native extraction, OCR, or skip, merge pages in page-number order, and
+return a rule-based quality report. The CLI does not print that report. How to
+read it, and what it does not mean, is in
+[OCR and PDF conversion quality](docs/ocr-quality.md).
 
 ### What it is built on
 
@@ -392,12 +433,27 @@ you what you really got rather than what the documentation hopes for.
 To run the tests and the checks this project runs on itself:
 
 ```bash
-pip install -e ".[dev,web]"
+pip install -e ".[dev,web,docling]"
+bash scripts/local-ci.sh --fast
 python -m pytest
 document-converter --help
 document-converter list-engines
 python3 scripts/packaging/audit_notices.py --profile pdf   # needs network
 ```
+
+`scripts/local-ci.sh --fast` runs the unit suite, the Docling model OCR tests,
+and the pinned PDF regression check, and it fails on any skipped test. The
+local synthetic benchmark is:
+
+```bash
+.venv/bin/python -m benchmarks.run_benchmark --output-dir outputs/benchmarks
+```
+
+GitHub still has Test & Coverage jobs for Linux, Windows, macOS, and Docling
+models. On current `main` several of those jobs fail for environment reasons
+(missing CJK fonts, Docling not installed, model cache missing while outgoing
+traffic is disabled, macOS missing `docling-parse`). See
+[OCR and PDF conversion quality](docs/ocr-quality.md).
 
 Building the macOS app needs an Apple Silicon Mac; see
 [`docs-release/macos.md`](docs-release/macos.md).
@@ -432,7 +488,9 @@ This is a personal project, published so that it can be read and used. It
 comes as it is, with no commitment to support, to answer questions, to fix a
 problem or to keep it working. Issues and pull requests may go unanswered.
 Before you process anything that matters, check the output: the limits each
-engine has are described above and recorded as warnings on every conversion.
+engine has are described above, in
+[OCR and PDF conversion quality](docs/ocr-quality.md), and recorded as warnings
+on every conversion.
 
 ## 8. Licenses
 
