@@ -9,7 +9,11 @@ import unittest
 from unittest.mock import Mock, patch
 
 from document_converter.engines.base import EngineError
-from document_converter.engines.command_engine import MarkerEngine, MinerUEngine
+from document_converter.engines.command_engine import (
+    ENGINE_TIMEOUT_SECONDS,
+    MarkerEngine,
+    MinerUEngine,
+)
 from document_converter.engines.docling_engine import DoclingEngine
 from document_converter.engines.docling_native_engine import DoclingNativePdfEngine
 from document_converter.engines.docling_office_engine import DoclingOfficeEngine
@@ -42,10 +46,16 @@ class CommandAdapterTests(unittest.TestCase):
                     self.assertIn(str(source), argv)
                     self.assertFalse(kwargs.get("shell", False))
                     self.assertTrue(kwargs["check"])
+                    self.assertEqual(kwargs.get("timeout"), ENGINE_TIMEOUT_SECONDS)
                     if engine.name == "marker":
                         output = Path(argv[argv.index("--output_dir") + 1]) / "paper.md"
                     else:
                         output = Path(argv[argv.index("-o") + 1])
+                    self.assertFalse(
+                        output.resolve().is_relative_to(source.parent.resolve()),
+                        f"{engine.name} wrote output beside the source: {output}",
+                    )
+                    output.parent.mkdir(parents=True, exist_ok=True)
                     output.write_text("# Converted\n\n本機內容\n", encoding="utf-8")
                     return subprocess.CompletedProcess(argv, 0)
 
@@ -61,6 +71,31 @@ class CommandAdapterTests(unittest.TestCase):
                 self.assertIsNone(result.html)
                 self.assertTrue(result.warnings)
                 self.assertFalse((Path(tmp) / "unwanted").exists())
+                self.assertFalse((source.parent / ".document-converter-marker").exists())
+                self.assertFalse((source.parent / ".document-converter-mineru").exists())
+
+    def test_subprocess_run_receives_the_engine_timeout(self):
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "document_converter.engines.command_engine.shutil.which", return_value="/stub/engine"
+        ), patch("document_converter.engines.command_engine.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess(["stub"], 0)
+            for engine in (MarkerEngine(), MinerUEngine()):
+                with self.subTest(engine=engine.name):
+                    with self.assertRaisesRegex(EngineError, "Markdown output"):
+                        engine.convert(Path(tmp) / "paper.pdf", "none")
+                    self.assertTrue(run.called)
+                    self.assertEqual(run.call_args.kwargs.get("timeout"), ENGINE_TIMEOUT_SECONDS)
+
+    def test_cli_timeout_is_reported_as_an_engine_error(self):
+        expired = subprocess.TimeoutExpired(cmd=["stub"], timeout=ENGINE_TIMEOUT_SECONDS)
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "document_converter.engines.command_engine.shutil.which", return_value="/stub/engine"
+        ), patch("document_converter.engines.command_engine.subprocess.run", side_effect=expired):
+            for engine in (MarkerEngine(), MinerUEngine()):
+                with self.subTest(engine=engine.name), self.assertRaisesRegex(
+                    EngineError, r"timeout|timed out"
+                ):
+                    engine.convert(Path(tmp) / "paper.pdf", "none")
 
     def test_failed_cli_reports_stderr_as_engine_error(self):
         failure = subprocess.CalledProcessError(2, ["stub"], stderr="cannot parse document")
@@ -101,7 +136,15 @@ class MinerUCommandTests(unittest.TestCase):
 
             def invoke(argv, **kwargs):
                 seen.append(argv)
-                Path(argv[argv.index("-o") + 1]).write_text("# Scan\n", encoding="utf-8")
+                self.assertEqual(kwargs.get("timeout"), ENGINE_TIMEOUT_SECONDS)
+                output = Path(argv[argv.index("-o") + 1])
+                self.assertNotEqual(output.parent, source.parent / ".document-converter-mineru")
+                self.assertFalse(
+                    output.resolve().is_relative_to(source.parent.resolve()),
+                    f"MinerU output stayed beside the source: {output}",
+                )
+                output.parent.mkdir(parents=True, exist_ok=True)
+                output.write_text("# Scan\n", encoding="utf-8")
                 return subprocess.CompletedProcess(argv, 0)
 
             with patch("document_converter.engines.command_engine.shutil.which", side_effect=self.only("mineru", "mineru-kit")), patch(
@@ -109,8 +152,14 @@ class MinerUCommandTests(unittest.TestCase):
             ):
                 result = MinerUEngine().convert(source, "none")
 
-        output = Path(tmp) / ".document-converter-mineru" / "scan.md"
-        self.assertEqual(seen, [["/stub/mineru-kit", "parse", str(source), "-o", str(output), "--tier", "standard"]])
+        self.assertEqual(len(seen), 1)
+        output = Path(seen[0][seen[0].index("-o") + 1])
+        self.assertEqual(
+            seen,
+            [["/stub/mineru-kit", "parse", str(source), "-o", str(output), "--tier", "standard"]],
+        )
+        self.assertNotEqual(output.parent, Path(tmp) / ".document-converter-mineru")
+        self.assertFalse((Path(tmp) / ".document-converter-mineru").exists())
         for option in ("--remote", "--remote-url", "--api-key"):
             self.assertNotIn(option, seen[0])
         self.assertEqual(result.markdown, "# Scan\n")

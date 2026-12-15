@@ -3,19 +3,40 @@
 Drawing it at test time needs no fixture files, and checks what a user would
 get: a photo or a scanned page read back as text.
 """
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-# Fonts with Chinese glyphs: those macOS installs with the system, then the
-# WenQuanYi font the Linux CI job installs.
+# Downloaded by scripts/prepare-ci-env.sh when a runner has no system CJK font.
+DOWNLOADED_CJK_FONT_DIR = Path.home() / ".cache" / "document-converter" / "fonts"
+DOWNLOADED_CJK_FONT_NAME = "NotoSansSC-wght.ttf"
+_WINDOWS_FONTS = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+
+# Fonts with Chinese glyphs: those macOS installs with the system, the
+# WenQuanYi font the Linux CI job installs, common Windows Chinese fonts, and
+# the open Noto face CI can download when a runner has none of the above.
 FONTS = (
     "/System/Library/Fonts/STHeiti Medium.ttc",
     "/System/Library/Fonts/Hiragino Sans GB.ttc",
     "/System/Library/Fonts/PingFang.ttc",
     "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "C:/Windows/Fonts/msyh.ttc",
+    "C:/Windows/Fonts/msjh.ttc",
+    "C:/Windows/Fonts/simsun.ttc",
+    "C:/Windows/Fonts/simhei.ttf",
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\msjh.ttc",
+    r"C:\Windows\Fonts\simsun.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+    str(_WINDOWS_FONTS / "msyh.ttc"),
+    str(_WINDOWS_FONTS / "msjh.ttc"),
+    str(_WINDOWS_FONTS / "simsun.ttc"),
+    str(_WINDOWS_FONTS / "simhei.ttf"),
+    str(DOWNLOADED_CJK_FONT_DIR / DOWNLOADED_CJK_FONT_NAME),
+    str(DOWNLOADED_CJK_FONT_DIR / "wqy-zenhei.ttc"),
 )
 
 ENGLISH = "Quarterly revenue grew"

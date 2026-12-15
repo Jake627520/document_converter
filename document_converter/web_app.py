@@ -397,39 +397,58 @@ class LocalRequestBoundary:
             await self._error(send, 429, msg.encode())
             return
         try:
-            if content_length_exceeds_limit(headers.get(b"content-length"), MAX_REQUEST_BYTES):
-                msg = (
-                    f"Total upload request must not exceed {size_limit(MAX_REQUEST_BYTES, req_locale)}. Please reduce file count or convert in batches."
-                    if req_locale == "en"
-                    else (
-                        f"整个上传请求不得超过 {size_limit(MAX_REQUEST_BYTES, req_locale)}。请减少文件数量或分批转换。"
-                        if req_locale == "zh-CN"
-                        else f"整個上傳請求不得超過 {size_limit(MAX_REQUEST_BYTES, req_locale)}。請減少檔案數量或分批轉換。"
-                    )
+            oversize_body = (
+                f"Total upload request must not exceed {size_limit(MAX_REQUEST_BYTES, req_locale)}. Please reduce file count or convert in batches."
+                if req_locale == "en"
+                else (
+                    f"整个上传请求不得超过 {size_limit(MAX_REQUEST_BYTES, req_locale)}。请减少文件数量或分批转换。"
+                    if req_locale == "zh-CN"
+                    else f"整個上傳請求不得超過 {size_limit(MAX_REQUEST_BYTES, req_locale)}。請減少檔案數量或分批轉換。"
                 )
-                await self._error(send, 413, msg.encode())
+            ).encode()
+            if content_length_exceeds_limit(headers.get(b"content-length"), MAX_REQUEST_BYTES):
+                await self._error(send, 413, oversize_body)
                 return
             counter = RequestBodyCounter(MAX_REQUEST_BYTES)
+            exceeded = False
+            sent_oversize = False
+            app_started_response = False
 
             async def limited_receive():
+                nonlocal exceeded
+                if exceeded:
+                    return {"type": "http.disconnect"}
                 message = await receive()
                 if message["type"] == "http.request":
-                    counter.account(len(message.get("body", b"")))
+                    try:
+                        counter.account(len(message.get("body", b"")))
+                    except RequestBodyTooLarge:
+                        # Raising into Starlette's multipart parser is turned
+                        # into HTTP 400, so stop the body and emit 413 below.
+                        exceeded = True
+                        return {"type": "http.disconnect"}
                 return message
 
+            async def bounded_send(message):
+                nonlocal sent_oversize, app_started_response
+                if exceeded:
+                    if not sent_oversize:
+                        sent_oversize = True
+                        await self._error(send, 413, oversize_body)
+                    return
+                if message["type"] == "http.response.start":
+                    app_started_response = True
+                await secure_send(message)
+
             try:
-                await self.app(scope, limited_receive, secure_send)
+                await self.app(scope, limited_receive, bounded_send)
             except RequestBodyTooLarge:
-                msg = (
-                    f"Total upload request must not exceed {size_limit(MAX_REQUEST_BYTES, req_locale)}. Please reduce file count or convert in batches."
-                    if req_locale == "en"
-                    else (
-                        f"整个上传请求不得超过 {size_limit(MAX_REQUEST_BYTES, req_locale)}。请减少文件数量或分批转换。"
-                        if req_locale == "zh-CN"
-                        else f"整個上傳請求不得超過 {size_limit(MAX_REQUEST_BYTES, req_locale)}。請減少檔案數量或分批轉換。"
-                    )
-                )
-                await self._error(send, 413, msg.encode())
+                exceeded = True
+            except Exception:
+                if not exceeded:
+                    raise
+            if exceeded and not sent_oversize and not app_started_response:
+                await self._error(send, 413, oversize_body)
         finally:
             self.admission.leave()
 
