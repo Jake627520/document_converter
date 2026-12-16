@@ -1,6 +1,7 @@
 """Offline unit tests for Issue #7: reading order and layout validation."""
 
 import copy
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -600,8 +601,8 @@ class TestBorderlessTableDetection(unittest.TestCase):
 
             self.assertFalse(_page_has_borderless_table_grid(glossary_blocks))
             self.assertFalse(_any_page_has_borderless_table(glossary_blocks, [1]))
-            # Compact 2-column grid (gap ~86pt <= 144pt) is still treated as a table.
-            self.assertTrue(_page_has_borderless_table_grid(compact_blocks))
+            # Compact glossary at x=200 is now read in glossary column order.
+            self.assertFalse(_page_has_borderless_table_grid(compact_blocks))
 
             row_order_md = "Term L1 Def R1 Term L2 Def R2 Term L3 Def R3 Term L4 Def R4"
             refined_md = refine_pdf_markdown(glossary, row_order_md)
@@ -612,6 +613,38 @@ class TestBorderlessTableDetection(unittest.TestCase):
                     "Def", "R1", "Def", "R2", "Def", "R3", "Def", "R4",
                 ],
             )
+
+    def test_compact_two_column_glossary_uses_column_order(self):
+        column_order = [
+            "Term", "L1", "Term", "L2", "Term", "L3", "Term", "L4",
+            "Def", "R1", "Def", "R2", "Def", "R3", "Def", "R4",
+        ]
+        row_order = "Term L1 Def R1 Term L2 Def R2 Term L3 Def R3 Term L4 Def R4"
+        row_order_html = (
+            "<!DOCTYPE html><html><body><div class='page'>"
+            f"<p>{row_order}</p>"
+            "</div></body></html>"
+        )
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            compact = write_short_two_column_glossary_pdf(
+                Path(tmp_dir) / "compact_glossary.pdf", right_x=200.0
+            )
+            compact_blocks = extract_pdf_layout_blocks(compact)
+
+            with self.subTest("borderless detection"):
+                self.assertFalse(_page_has_borderless_table_grid(compact_blocks))
+                self.assertFalse(_any_page_has_borderless_table(compact_blocks, [1]))
+
+            with self.subTest("markdown"):
+                refined_md = refine_pdf_markdown(compact, row_order)
+                self.assertEqual(refined_md.split(), column_order)
+
+            with self.subTest("html"):
+                refined_html = refine_pdf_html(compact, row_order_html)
+                self.assertIsNotNone(refined_html)
+                assert refined_html is not None
+                html_tokens = re.sub(r"<[^>]+>", " ", refined_html).split()
+                self.assertEqual(html_tokens, column_order)
 
 
 if __name__ == "__main__":

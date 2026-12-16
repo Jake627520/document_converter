@@ -962,7 +962,6 @@ def _any_page_has_vector_rules(path: Path, page_numbers: Sequence[int]) -> bool:
 
 _BORDERLESS_TABLE_MAX_CELL_CHARS = 15
 _BORDERLESS_TABLE_X_TOLERANCE = 5.0
-_BORDERLESS_TABLE_TWO_COL_MAX_GAP_RATIO = 12.0
 
 
 def _count_aligned_x0(
@@ -992,23 +991,18 @@ def _page_has_borderless_table_grid(
     *,
     max_cell_chars: int = _BORDERLESS_TABLE_MAX_CELL_CHARS,
     x_tolerance: float = _BORDERLESS_TABLE_X_TOLERANCE,
-    two_col_max_gap_ratio: float = _BORDERLESS_TABLE_TWO_COL_MAX_GAP_RATIO,
 ) -> bool:
     """Return True if positioned blocks on a page form a borderless table grid.
 
     Groups blocks into horizontal rows by ``bbox.y0`` (within half the block
     height). A row is table-like when it has at least 2 horizontally separated
     short cells (<= ``max_cell_chars`` non-whitespace characters). Returns True
-    when at least 2 table-like rows share either:
-    - at least 3 aligned left edges (``x0`` within ``x_tolerance``), or
-    - exactly 2 aligned left edges AND both rows have a modest within-row
-      horizontal gap (``next.x0 - prev.x1 <= two_col_max_gap_ratio * height``),
-      separating compact 2-column tables from two-column word lists/glossaries
-      separated by a wide page-column gutter.
+    when at least 2 table-like rows share at least 3 aligned left edges
+    (``x0`` within ``x_tolerance``).
 
-    Limitation: a 2-column borderless table with a very wide horizontal gap
-    between columns (> ``two_col_max_gap_ratio`` times font height, e.g. >144pt
-    at 12pt) is treated as two text columns and read column-major.
+    Exactly 2 aligned left edges is not a borderless table, regardless of the
+    within-row gap. A two-column page, including a compact glossary and a
+    two-column borderless table, stays in column-major reading order.
     """
     positioned = [
         block
@@ -1033,7 +1027,7 @@ def _page_has_borderless_table_grid(
         else:
             rows[-1].append(block)
 
-    table_like_rows: list[tuple[list[float], float, float]] = []
+    table_like_rows: list[list[float]] = []
     for row in rows:
         if len(row) < 2:
             continue
@@ -1046,28 +1040,15 @@ def _page_has_borderless_table_grid(
         ]
         if any(gap < 0.0 for gap in gaps):
             continue
-        font_height = max((b.bbox.height for b in row_sorted), default=0.0)  # type: ignore[union-attr]
-        if font_height <= 0.0:
-            font_height = 12.0
-        table_like_rows.append(
-            ([b.bbox.x0 for b in row_sorted], max(gaps), font_height)  # type: ignore[union-attr]
-        )
+        table_like_rows.append([b.bbox.x0 for b in row_sorted])  # type: ignore[union-attr]
 
     if len(table_like_rows) < 2:
         return False
 
     for i in range(len(table_like_rows)):
-        xs_i, max_gap_i, height_i = table_like_rows[i]
+        xs_i = table_like_rows[i]
         for j in range(i + 1, len(table_like_rows)):
-            xs_j, max_gap_j, height_j = table_like_rows[j]
-            aligned = _count_aligned_x0(xs_i, xs_j, x_tolerance)
-            if aligned >= 3:
-                return True
-            if (
-                aligned == 2
-                and max_gap_i <= two_col_max_gap_ratio * height_i
-                and max_gap_j <= two_col_max_gap_ratio * height_j
-            ):
+            if _count_aligned_x0(xs_i, table_like_rows[j], x_tolerance) >= 3:
                 return True
 
     return False

@@ -197,18 +197,19 @@ Choose the installation tier that matches your needs:
 
 On Windows, a source install is meant to run from Python 3.11 to 3.14.
 `.github/workflows/test.yml` still defines a `windows` job (web extra, no
-Docling) and a `docling` job on `windows-latest`. On `main` at `24ae0eb`, the
-Test & Coverage workflow failed those jobs. The no-Docling Windows job failed
-because the synthetic OCR pages need a CJK font that runner did not have, and
-Docling was not installed. The Docling Windows job had 16 failures: 10 of
-those 16 were missing CJK fonts, and 6 of those 16 were the layout-model
-snapshot missing from the Hugging Face cache while `HF_HUB_OFFLINE=1`
-blocked the download. Local verification on this project is `bash scripts/local-ci.sh --fast`.
-The quality page records that run and the GitHub job results:
+Docling) and a `docling` job on `windows-latest`. At the time, on `main` at
+`24ae0eb`, the Test & Coverage workflow failed those jobs. The no-Docling
+Windows job failed because the synthetic OCR pages need a CJK font that
+runner did not have, and Docling was not installed. The Docling Windows job
+had 16 failures: 10 of those 16 were missing CJK fonts, and 6 of those 16
+were the layout-model snapshot missing from the Hugging Face cache while
+`HF_HUB_OFFLINE=1` blocked the download. After pull request #47
+(main `a964672`), those Windows jobs passed. Local verification on this
+project is `bash scripts/local-ci.sh --fast`. The quality page records that run and the GitHub job results:
 [OCR and PDF conversion quality](docs/ocr-quality.md). CI still downloads no
 Docling models on the offline Docling jobs, so the model pipeline (layout,
 tables, OCR) is not checked by those jobs. The Linux `docling-models` job does
-download models and, on the same `main` run, passed.
+download models and, on that `24ae0eb` `main` run, passed.
 
 On Windows, `docling-native` does not render page images: Docling's page
 renderer corrupts memory there when its worker threads exit
@@ -324,9 +325,10 @@ carries a warning that the text was recognized and should be checked. Before
 Docling OCR, this project rotates 180-degree upside-down scanned pages and
 photos upright. GitHub still defines a Linux job that reads a drawn English
 and Traditional Chinese page back through Docling's models, and a macOS job
-that reads the same page through Vision. On `main` at `24ae0eb`, the Linux
-model job passed. The macOS job's Vision read-back step passed, then the later
-full suite failed because `docling-parse` was missing. Local Stage 1b of
+that reads the same page through Vision. At the time, on `main` at `24ae0eb`,
+the Linux model job passed. The macOS job's Vision read-back step passed, then
+the later full suite failed because `docling-parse` was missing. After pull
+request #47 (main `a964672`), those jobs passed. Local Stage 1b of
 `scripts/local-ci.sh --fast` runs `tests/test_docling_ocr_models.py`. On this
 Mac, `apple-vision` is `not detected` because Vision and objc are missing, so
 this README does not quote Apple Vision accuracy. CJK scans should be judged
@@ -450,9 +452,12 @@ local synthetic benchmark is:
 ```
 
 GitHub still has Test & Coverage jobs for Linux, Windows, macOS, and Docling
-models. On current `main` several of those jobs fail for environment reasons
-(missing CJK fonts, Docling not installed, model cache missing while outgoing
-traffic is disabled, macOS missing `docling-parse`). See
+models. At the time, on `main` at `24ae0eb`, several of those jobs failed for
+environment reasons (missing CJK fonts, Docling not installed, model cache
+missing while outgoing traffic is disabled, macOS missing `docling-parse`).
+Pull request #47 fixed those failures. On `main` at `a964672`, all Test &
+Coverage jobs and the Security & License Audit succeeded. The local
+verification path is `scripts/local-ci.sh --fast`. See
 [OCR and PDF conversion quality](docs/ocr-quality.md).
 
 Building the macOS app needs an Apple Silicon Mac; see

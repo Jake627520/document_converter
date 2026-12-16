@@ -180,7 +180,7 @@ uv pip install -e .
   pip install -e ".[apple-vision]"
   ```
 
-Windows 上的原始碼安裝，預期在 Python 3.11 到 3.14 執行。`.github/workflows/test.yml` 仍定義 `windows` job（web extra、不含 Docling）以及 `windows-latest` 上的 `docling` job。在 `main` 的 `24ae0eb`，Test & Coverage 流程讓這些 job 失敗。無 Docling 的 Windows job 失敗，是因為合成 OCR 頁需要該 runner 沒有的 CJK 字型，而且沒有安裝 Docling。Docling Windows job 的 16 項失敗裡，10 項是缺少 CJK 字型，6 項是版面模型不在 Hugging Face 快取裡，而 `HF_HUB_OFFLINE=1` 擋住了下載。本專案的本機驗證是 `bash scripts/local-ci.sh --fast`。該次本機結果與 GitHub job 結果寫在[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。離線的 Docling job 仍不下載 Docling 模型，所以那些 job 不會檢查模型流程（版面、表格、OCR）。Linux 的 `docling-models` job 會下載模型，在同一次 `main` 執行中通過。
+Windows 上的原始碼安裝，預期在 Python 3.11 到 3.14 執行。`.github/workflows/test.yml` 仍定義 `windows` job（web extra、不含 Docling）以及 `windows-latest` 上的 `docling` job。當時在 `main` 的 `24ae0eb`，Test & Coverage 流程讓這些 job 失敗。無 Docling 的 Windows job 失敗，是因為合成 OCR 頁需要該 runner 沒有的 CJK 字型，而且沒有安裝 Docling。Docling Windows job 的 16 項失敗裡，10 項是缺少 CJK 字型，6 項是版面模型不在 Hugging Face 快取裡，而 `HF_HUB_OFFLINE=1` 擋住了下載。pull request #47 合併後（`main` 的 `a964672`），這兩個 Windows job 通過。本專案的本機驗證是 `bash scripts/local-ci.sh --fast`。該次本機結果與 GitHub job 結果寫在[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。離線的 Docling job 仍不下載 Docling 模型，所以那些 job 不會檢查模型流程（版面、表格、OCR）。Linux 的 `docling-models` job 會下載模型，在那次 `24ae0eb` 的 `main` 執行中通過。
 
 在 Windows 上，`docling-native` 不會把頁面畫成圖片：Docling 的頁面渲染器在 Windows 上，背景執行緒結束時會弄壞記憶體（[docling-parse #357](https://github.com/docling-project/docling-parse/issues/357)），造成轉換隨機當機。文字、Markdown 與 HTML 的結果不變，只是 Docling JSON 裡沒有每一頁的縮圖。Docling 的模型流程需要這些頁面圖片，所以仍會渲染，在 docling-parse 修好之前仍有這個風險。
 
@@ -273,7 +273,7 @@ Docling 時，`auto` 會用它。文件裡的圖片仍保留為圖片，不會�
 
 `apple-vision` 使用 Apple 的 Vision 框架，也就是「照片」App 能選取圖中文字的那套辨識器。
 它把 PDF 每一頁以 300 dpi 轉成圖片後辨識，再依行與行之間的距離組回段落。
-每次轉換都會附上警告，提醒文字是辨識出來的、使用前請核對。Docling OCR 之前，本專案會把 180 度上下顛倒的掃描頁與照片轉正。GitHub 仍定義一個 Linux job，用 Docling 模型讀回一頁畫上英文與繁體中文的頁面，以及一個 macOS job，用 Vision 讀回同一頁。在 `main` 的 `24ae0eb`，Linux 模型 job 通過。macOS job 的 Vision 讀回步驟通過，之後的整套測試因缺少 `docling-parse` 失敗。本機 `scripts/local-ci.sh --fast` 的 Stage 1b 會跑 `tests/test_docling_ocr_models.py`。這台 Mac 上 `apple-vision` 為 `not detected`，因為缺少 Vision 與 objc，所以本 README 不引用 Apple Vision 正確率。CJK 掃描請用 CER 判斷。細節見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
+每次轉換都會附上警告，提醒文字是辨識出來的、使用前請核對。Docling OCR 之前，本專案會把 180 度上下顛倒的掃描頁與照片轉正。GitHub 仍定義一個 Linux job，用 Docling 模型讀回一頁畫上英文與繁體中文的頁面，以及一個 macOS job，用 Vision 讀回同一頁。當時在 `main` 的 `24ae0eb`，Linux 模型 job 通過。macOS job 的 Vision 讀回步驟通過，之後的整套測試因缺少 `docling-parse` 失敗。pull request #47 合併後（`main` 的 `a964672`），這些 job 通過。本機 `scripts/local-ci.sh --fast` 的 Stage 1b 會跑 `tests/test_docling_ocr_models.py`。這台 Mac 上 `apple-vision` 為 `not detected`，因為缺少 Vision 與 objc，所以本 README 不引用 Apple Vision 正確率。CJK 掃描請用 CER 判斷。細節見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 ### 選用引擎
 
@@ -375,7 +375,7 @@ python3 scripts/packaging/audit_notices.py --profile pdf   # 需要網路
 .venv/bin/python -m benchmarks.run_benchmark --output-dir outputs/benchmarks
 ```
 
-GitHub 仍有 Linux、Windows、macOS 與 Docling 模型的 Test & Coverage job。目前 `main` 上有幾個 job 因環境原因失敗（缺少 CJK 字型、未安裝 Docling、模型快取缺失且對外流量關閉、macOS 缺少 `docling-parse`）。見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
+GitHub 仍有 Linux、Windows、macOS 與 Docling 模型的 Test & Coverage job。當時在 `main` 的 `24ae0eb`，有幾個 job 因環境原因失敗（缺少 CJK 字型、未安裝 Docling、模型快取缺失且對外流量關閉、macOS 缺少 `docling-parse`）。這些失敗已由 pull request #47 修好。在 `main` 的 `a964672`，所有 Test & Coverage job 與 Security & License Audit 都通過。本機驗證路徑是 `scripts/local-ci.sh --fast`。見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 打包 macOS App 需要 Apple Silicon Mac，流程見
 [`docs-release/macos.md`](docs-release/macos.md)。

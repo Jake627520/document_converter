@@ -189,7 +189,7 @@ bash scripts/local-ci.sh --fast
 
 `.github/workflows/test.yml` 会忽略 `docs/**` 与 `README*.md`，所以只改文档不会启动该流程。
 
-在 `main` 的 `24ae0eb`（合并 pull request #45）上，Test & Coverage 流程 [49248573504](https://github.com/Jake627520/document_converter/actions/runs/49248573504) 失败。Security & License Audit 那次运行成功。该次 Test 的 job 结果：
+当时在 `main` 的 `24ae0eb`（合并 pull request #45）上，Test & Coverage 流程 [49248573504](https://github.com/Jake627520/document_converter/actions/runs/49248573504) 失败。Security & License Audit 那次运行成功。该次 Test 的 job 结果：
 
 | Job | 结果 | 失败记录显示的原因 |
 |---|---|---|
@@ -200,16 +200,29 @@ bash scripts/local-ci.sh --fast
 | Tests on macOS with Apple Vision OCR | 失败 | Vision 读回步骤成功。之后的整套测试在 PDF 转换失败，因为缺少 `docling-parse`。该 job 安装的是 `apple-vision` 与 `office`，没有装 `docling` extra。 |
 | Release runtime tests | 通过 | 使用流程所描述的钉选 Linux wheel。 |
 
-不要把 GitHub CI 当成目前 `main` 全部通过的信号。本项目的本地验证路径是 `scripts/local-ci.sh --fast`。若某个托管 job 很重要，请直接读 GitHub 记录。
+pull request #47 合并后（`a964672`，2026-12-15），Test & Coverage 流程 [49443654429](https://github.com/Jake627520/document_converter/actions/runs/49443654429) 第 2 次尝试，以及 Security & License Audit [49443654407](https://github.com/Jake627520/document_converter/actions/runs/49443654407)，都通过。8 个 Test job 全部通过。Tests on macOS with Apple Vision OCR 在重跑后通过。Security & License Audit 安装 `.[dev]`（pillow 13.0.0），并报告没有已知漏洞。
+
+| Job | 结果 |
+|---|---|
+| Tests on macOS with Apple Vision OCR | 重跑后通过 |
+| Release runtime tests | 通过 |
+| Tests on Windows (no Docling) | 通过 |
+| Docling OCR with downloaded models (Linux) | 通过 |
+| Test on Python 3.11 | 通过 |
+| Test on Python 3.12 | 通过 |
+| Tests with Docling installed on ubuntu-latest | 通过 |
+| Tests with Docling installed on windows-latest | 通过 |
+
+`24ae0eb` 的失败已由 pull request #47 修好。在 `main` 的 `a964672`，所有 Test & Coverage job 与 Security & License Audit 都通过。本项目的本地验证路径是 `scripts/local-ci.sh --fast`。若某个托管 job 很重要，请直接读 GitHub 记录。
 
 ## 已知限制
 
-- Issue #7 仍有两个未修的边界情况。无框线双栏表若栏间距大于字高的 12 倍（12 pt 时即大于 144 pt），会被当成两个文字栏，并按栏从左到右读取。右栏在 `x=200` 的紧凑双栏词表仍会被判成无框线表格，因此维持行顺序，而不是词表的栏顺序。
+- 右栏在 `x=200` 的紧凑双栏词表已修好，现在按词表的栏顺序读取（左栏从上到下，再读右栏）。代价是位置相近的紧凑无框线双栏表也会按栏读取，而不是行顺序。栏间距大于字高的 12 倍（12 pt 时即大于 144 pt）的宽距无框线双栏表仍是限制，仍按栏从左到右读取。它的几何（左栏约 `x=80-104`，右栏约 `x=330-342`）和已经正确的宽距双栏词表（左栏约 `x=72-114`，右栏约 `x=330-366`）几乎相同，所以只靠栏间距的规则无法让宽距表格维持行顺序，却不把宽距词表也改成行顺序。
 - `docling-native` 不做 OCR；引擎警告也写明它不靠模型重建结构。
 - 当数字文字层盖不住转换后的文字时，版面修正不会改写扫描 OCR 输出。
 - 默认转换不会附上 `QualityReport`。用户必须自己调用 `evaluate_quality()`。
 - 整份转换失败后的逐页恢复不输出 JSON。
 - 整份转换成功但没有恢复出文字时，不会再逐页重试。
 - `apple-vision` 只在 macOS 可用，这台 Mac 没有测到它的结果。
-- 目前 `main` 上有几个 Test & Coverage job 因上表的环境原因失败。Linux 的 Docling 模型 job 与 release runtime tests 通过。
+- `24ae0eb` 的 Test & Coverage 环境失败已由 pull request #47 修好。在 `main` 的 `a964672`，所有 Test & Coverage job 与 Security & License Audit 都通过。
 - 基准测试数字只适用于这组合成案例，以及产生它们的那台机器。
