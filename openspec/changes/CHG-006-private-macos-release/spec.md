@@ -6,4 +6,4 @@
 - Source and frozen launch diagnostics must show no detector/pipeline/engine/AGPL/model imports. Frozen inventory rejects forbidden modules and external site-packages.
 - Missing legal documents, wheel notice texts or native runtime provenance must fail before packaging.
 - Preserve original notices and exact name/version/role/hash inventory both beside and inside the app. Create ZIP and SHA-256 without modifying existing candidates.
-- Mark candidates as not distribution-ready until independent review and rights, signing, recipient and target-machine decisions are resolved. Do not publish or change visibility.
+- Mark candidates as not distribution-ready until independent review and rights, signing, and target-machine decisions are resolved. The MIT License does not restrict who may receive a copy. Do not publish or change visibility.

@@ -402,9 +402,11 @@ checked and when.
 
 ### Fork it and run your own
 
-The repository is public so that it can be read and run. It is not open source
-(section 8): forking to read, study or run it is fine, and republishing or
-selling the project's own software is not.
+The repository is public so that it can be read and run. The original code and
+documentation are under the MIT License (section 8), Copyright (c) 2026 Jake
+Chiu. Forking to read, study, run, modify, or redistribute that material is
+allowed when the copyright notice and the permission notice are kept.
+Third-party components keep their own licenses.
 
 ```bash
 # 1. Fork on GitHub, then clone your fork
@@ -499,16 +501,19 @@ on every conversion.
 
 ## 8. Licenses
 
-**This project.** Copyright (c) 2026 Jake Chiu, under a
-[proprietary use license](LICENSE): personal use and a company's internal use,
-including internal commercial use, are permitted; resale and redistribution of
-the project's own software are not. It is not an open-source license, and this
-repository being public does not make it one: reading the source here grants no
-right the `LICENSE` does not give. The `LICENSE` file is authoritative; this
-paragraph only summarizes it.
+**This project.** The original Document Converter code and documentation are
+under the [MIT License](LICENSE), Copyright (c) 2026 Jake Chiu. Anyone may
+use, copy, modify, and redistribute that material, provided the copyright
+notice and the permission notice are included in all copies or substantial
+portions. The MIT License applies from the commit that first replaces the
+root `LICENSE` with the MIT License text. There is no release tag for that
+change. Copies received earlier under the previous proprietary license do not
+automatically become MIT. The `LICENSE` file is authoritative; this paragraph
+only summarizes it.
 
-**Third-party components** keep their own licenses, and nothing here restricts
-the rights their authors grant. See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
+**Third-party components** keep their own licenses. Nothing here relicenses
+them or restricts the rights their authors grant. See
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)
 and [`docs/LICENSE_AUDIT.md`](docs/LICENSE_AUDIT.md). Each installer carries
 every component's original license and notice texts in its `legal/` folder.
 

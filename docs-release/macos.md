@@ -79,7 +79,7 @@ PyObjC 按名稱延遲載入 Vision 依賴的 Foundation、Quartz、CoreML 等�
 
 固定平台為 CPython 3.12.13、python-build-standalone build 20260623、aarch64-apple-darwin。已在 macOS 26.6.2 檢查。使用其他 Python build 會被拒絕，須重新取得對應原始 notices、更新 provenance 並驗收。只驗證本機平台；Intel、Windows、其他 macOS 版本及跨機安裝尚未驗證。
 
-先確認根 `LICENSE`、`THIRD_PARTY_NOTICES.md` 與 `docs/LICENSE_AUDIT.md`、`docs/PRIVATE_DISTRIBUTION.md` 已完成。缺任何文件直接停止；權利人與使用範圍應由使用者確認。
+先確認根 `LICENSE`、`THIRD_PARTY_NOTICES.md` 與 `docs/LICENSE_AUDIT.md`、`docs/PRIVATE_DISTRIBUTION.md` 已完成。缺任何文件直接停止。自有權利仍應確認。MIT 授權不限制誰可以取得副本。
 
 ```sh
 BUILD_PYTHON="$HOME/.local/bin/python3.12" sh scripts/packaging/bootstrap_macos.sh
@@ -156,4 +156,4 @@ HTTP smoke 使用新的 loopback port，驗證首頁、Markdown round trip、HTM
 含刻意貼上隔離標籤以觸發 Gatekeeper、以及在沒有 Python 的客體系統確認 `.app` 自我完整。
 它驗收「漏帶東西」與 Gatekeeper 流程，不驗收不同晶片世代與不同 macOS 大版本的差異。
 
-候選包固定標記 `distribution_ready: false`，沒有 Developer ID 簽章或 notarization。此流程不 commit、push、發布、修改 GitHub visibility，也不代表第三方或產品的完整法律核准。正式交付仍需確認自有權利／接受者、native inventory、獨立驗收與目標電腦的實際安裝。擁有者已決定（2026-10-29）不申請 Developer ID，維持 ad-hoc 簽章：收件者第一次開啟時，依 README「開啟 App」的步驟，在「系統設定 › 隱私權與安全性」按**仍要打開**。不得以關閉 Gatekeeper 取代安裝驗收。
+候選包固定標記 `distribution_ready: false`，沒有 Developer ID 簽章或 notarization。此流程不 commit、push、發布、修改 GitHub visibility，也不代表第三方或產品的完整法律核准。正式交付仍需確認自有權利、native inventory、獨立驗收與目標電腦的實際安裝。MIT 授權不限制誰可以取得副本。擁有者已決定（2026-10-29）不申請 Developer ID，維持 ad-hoc 簽章：收件者第一次開啟時，依 README「開啟 App」的步驟，在「系統設定 › 隱私權與安全性」按**仍要打開**。不得以關閉 Gatekeeper 取代安裝驗收。
