@@ -304,7 +304,7 @@ working tree still at documentation-only changes, it reported:
 `.github/workflows/test.yml` ignores `docs/**` and `README*.md`, so a
 documentation-only change does not start that workflow.
 
-On `main` at `24ae0eb` (merge of pull request #45), the Test & Coverage
+At the time, on `main` at `24ae0eb` (merge of pull request #45), the Test & Coverage
 workflow run [49248573504](https://github.com/Jake627520/document_converter/actions/runs/49248573504)
 failed. The Security & License Audit run succeeded. Job results from that
 Test run:
@@ -318,18 +318,43 @@ Test run:
 | Tests on macOS with Apple Vision OCR | fail | The Vision read-back step succeeded. The later full suite failed PDF conversion because `docling-parse` was missing. That job installs `apple-vision` and `office`, not the `docling` extra. |
 | Release runtime tests | pass | Pinned Linux wheels, as the workflow describes. |
 
-Do not treat GitHub CI as an all-green signal for current `main`. Use
-`scripts/local-ci.sh --fast` as the project's local verification path, and
-read the GitHub logs when a hosted job matters.
+After pull request #47 was merged (`a964672`, 2026-12-15), Test & Coverage
+run [49443654429](https://github.com/Jake627520/document_converter/actions/runs/49443654429)
+attempt 2 and Security & License Audit run
+[49443654407](https://github.com/Jake627520/document_converter/actions/runs/49443654407)
+both succeeded. All 8 Test jobs passed. Tests on macOS with Apple Vision OCR
+succeeded on rerun. The Security & License Audit installed `.[dev]` with
+pillow 13.0.0 and reported no known vulnerabilities.
+
+| Job | Result |
+|---|---|
+| Tests on macOS with Apple Vision OCR | pass on rerun |
+| Release runtime tests | pass |
+| Tests on Windows (no Docling) | pass |
+| Docling OCR with downloaded models (Linux) | pass |
+| Test on Python 3.11 | pass |
+| Test on Python 3.12 | pass |
+| Tests with Docling installed on ubuntu-latest | pass |
+| Tests with Docling installed on windows-latest | pass |
+
+The `24ae0eb` failures were fixed by pull request #47. On `main` at
+`a964672`, all Test & Coverage jobs and the Security & License Audit
+succeeded. Use `scripts/local-ci.sh --fast` as the project's local
+verification path, and read the GitHub logs when a hosted job matters.
 
 ## Known limitations
 
-- The two remaining Issue #7 edge cases are still open. A two-column
-  borderless table whose column gap is wider than 12 times the font height
-  (more than 144 pt at 12 pt) is treated as two text columns and read
-  column-major. A compact two-column word list with the right column at
-  `x=200` is still classified as a borderless table, so it stays in row
-  order instead of glossary column order.
+- The compact two-column glossary with the right column at `x=200` is fixed
+  and now reads in glossary column order (left column top to bottom, then the
+  right column). The cost is that a similarly placed compact two-column
+  borderless table is also read column-major instead of row order. A wide-gap
+  two-column borderless table whose column gap is greater than 12 times the
+  font height (more than 144 pt at 12 pt) remains a limitation and is still
+  read column-major. Its geometry (left column about `x=80-104`, right column
+  about `x=330-342`) is nearly the same as the already-correct wide
+  two-column glossary (left about `x=72-114`, right about `x=330-366`), so a
+  rule based on the column gap cannot keep the wide table in row order
+  without also forcing the wide glossary into row order.
 - `docling-native` runs no OCR and, by engine warning, does not rebuild
   structure with models.
 - Layout refinement does not rewrite scanned OCR output when the digital
@@ -339,8 +364,8 @@ read the GitHub logs when a hosted job matters.
 - Page recovery after a failed whole-document conversion omits JSON.
 - A successful conversion that recovered no text is not retried page by page.
 - `apple-vision` is macOS-only and was not measured on this Mac.
-- Several Test & Coverage jobs on current `main` failed for the environment
-  reasons in the table above. The Linux Docling model job and the release
-  runtime tests passed.
+- The Test & Coverage environment failures at `24ae0eb` were fixed by pull
+  request #47. On `main` at `a964672`, all Test & Coverage jobs and the
+  Security & License Audit succeeded.
 - Benchmark numbers apply only to the synthetic set and the machine that
   produced them.

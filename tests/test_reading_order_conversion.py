@@ -405,6 +405,46 @@ class TestPdfConversionReadingOrderAndHeadings(unittest.TestCase):
                     self.assertEqual(text_tokens, expected_tokens)
                     self.assertEqual(html_tokens, expected_tokens)
 
+    @unittest.skipUnless(_docling_available(), "docling is not installed")
+    def test_compact_two_column_glossary_preserves_column_order_across_engines(self):
+        expected_tokens = [
+            "Term",
+            "L1",
+            "Term",
+            "L2",
+            "Term",
+            "L3",
+            "Term",
+            "L4",
+            "Def",
+            "R1",
+            "Def",
+            "R2",
+            "Def",
+            "R3",
+            "Def",
+            "R4",
+        ]
+        engines = ["auto", "docling"]
+        if _docling_native_available():
+            engines.append("docling-native")
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            pdf_path = write_short_two_column_glossary_pdf(
+                Path(tmp_dir) / "compact_glossary.pdf", right_x=200.0
+            )
+            for engine_name in engines:
+                with self.subTest(engine=engine_name):
+                    result = convert_one(pdf_path, engine_name, "none")
+                    md_tokens = (result.markdown or "").split()
+                    text_tokens = (result.text or "").split()
+                    parsed = _parse_html_body(result.html or "")
+                    html_tokens = " ".join(parsed.body_text_parts).split()
+
+                    self.assertEqual(md_tokens, expected_tokens)
+                    self.assertEqual(text_tokens, expected_tokens)
+                    self.assertEqual(html_tokens, expected_tokens)
+
 
 if __name__ == "__main__":
     unittest.main()
