@@ -1,6 +1,6 @@
 # Local installer distribution
 
-Updated: 2026-12-16.
+Updated: 2026-12-17.
 
 The original Document Converter code and documentation are under the MIT License, Copyright (c) 2026 Jake Chiu. Anyone may use, copy, modify, and redistribute that material under the MIT License, provided the copyright notice and the permission notice are included in all copies or substantial portions. The MIT License applies from the commit that first replaces the root `LICENSE` with the MIT License text. There is no release tag for that change. Copies received earlier under the previous proprietary license do not automatically become MIT. Third-party components keep their own licenses and rights; every third-party term still applies to a package that bundles that component.
 
@@ -14,12 +14,13 @@ An earlier drafting copy of the previous proprietary license, which still carrie
 
 ## Release scope
 
-Two reviewed profiles exist; each installer states which one it is in its inventory and its `--diagnostics` output.
+Three reviewed profiles exist; each installer states which one it is in its inventory and its `--diagnostics` output.
 
 - **`text`** (the first installer): the local interface and Markdown/plain-text conversion. PDF, Office, OCR and model-backed conversion are outside its scope. The build must exclude Docling, PyMuPDF/MuPDF, Marker, MinerU, their model weights and other PDF/OCR engines.
 - **`pdf`**: the `text` profile plus PDFs that already carry a text layer, read by Docling's model-free `NativePdfPipeline` with `pypdfium2`. Office, OCR and model-backed conversion stay outside its scope. The build must exclude Docling's model-based pipeline, every model weight, any deep-learning runtime, PyMuPDF/MuPDF, Marker and MinerU.
+- **`office-ocr`**: Word, PowerPoint and Excel (`.docx`, `.pptx`, `.xlsx`), PDFs, images (`.png`, `.jpg`, `.jpeg`, `.webp`), Markdown and UTF-8 text. Office files are read by Docling's model-free Office readers (`python-docx`, `python-pptx`, `openpyxl`). A PDF text layer is read first, and OCR is used only when no text layer is found. OCR is the text recognition built into macOS (Apple Vision) via PyObjC. The build must not bundle an OCR engine, model weights or a deep-learning runtime.
 
-Inspecting the actual artifact is required to confirm either scope. A dependency already installed in a developer's global Python environment is not an approved bundle component.
+Inspecting the actual artifact is required to confirm each profile's scope. A dependency already installed in a developer's global Python environment is not an approved bundle component.
 
 Other engines may be considered later after their exact packages, dependencies, model artifacts and intended use have been reviewed. A user who installs an engine separately must comply with that engine's terms. The MIT License for the original code and documentation does not grant rights in that engine.
 
@@ -39,7 +40,7 @@ The inventory is generated for each build. These source documents do not substit
 
 - Inspect the final inventory and files against the release scope. Resolve missing license texts, unidentified components and applicable source/notice obligations before release.
 - Present the MIT terms for the original code and documentation before installation or first use and keep them accessible afterward. Record the package version and checksum with the provided terms; do not claim this alone establishes enforceable assent in every jurisdiction.
-- Provide accurate instructions for the included formats and local operation. Do not advertise features the package's profile excludes - PDF for the `text` profile; Office, OCR and scanned-PDF conversion for both - or an engine/model's commercial clearance.
+- Provide accurate instructions for the included formats and local operation. Do not advertise a feature the package's profile excludes, or an engine or model's commercial clearance. The `text` profile excludes PDF, Office and OCR. The `pdf` profile excludes Office, OCR and scanned-PDF conversion. The `office-ocr` profile excludes legacy `.doc`, `.ppt` and `.xls`, and its OCR output is paragraphs only, with no heading levels or tables.
 - A `pdf` profile package must carry the FreeType and Independent JPEG Group acknowledgements in its distribution documentation; `THIRD_PARTY_NOTICES.md` in `legal/` does so. Do not use those projects' names, or the Unicode/ICU copyright holders' names, in advertising or promotion without their permission.
 - Keep copies with the copyright notice, the MIT permission notice, and the third-party material. Preserve independent third-party rights.
 

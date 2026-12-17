@@ -32,7 +32,11 @@ Virtualization framework 會在核心層擋掉第三台。
 - 主機可用磁碟空間約 **80 GB 以上**：還原映像檔約 14 GB，虛擬磁碟建議 64 GB
 - [UTM](https://mac.getutm.app/)：免費開源。Mac App Store 上的付費版（約 USD 10）功能相同，
   差別是自動更新。兩者皆使用 Apple 的 Virtualization framework
-- 已建置完成的候選包（見 `docs-release/macos.md`）
+- 已建置完成的候選包（見 `docs-release/macos.md`）。本次步驟以 2026-12-17 由 `4fa8881` 建置的 `office-ocr` 候選包為準：
+  `build/private-release/candidate-office-ocr-4fa8881/Document-Converter-macos-arm64-office-ocr-local-candidate.zip`
+  （SHA-256 `4e78eb4c6fe939e7aec49f8d8fd42fb67d1f4ffa6cfd7227aaef3557fc1ba5ef`）。
+  `pdf` 候選包在 `build/private-release/candidate-pdf/`，檔名 `Document-Converter-macos-arm64-pdf-local-candidate.zip`。
+  這個 `office-ocr` 候選包尚未在乾淨虛擬機或乾淨目標 Mac 上跑過下面的步驟，也尚未在乾淨機器上用 Finder 開啟。
 
 ## 步驟
 
@@ -67,9 +71,11 @@ UTM → **Create a New Virtual Machine** → **Virtualize** → **macOS 12+**。
 在**主機**的候選包目錄起一個臨時 HTTP 伺服器：
 
 ```sh
-cd build/private-release/candidate-pdf
+cd build/private-release/candidate-office-ocr-4fa8881
 python3 -m http.server 8000
 ```
+
+（`pdf` 候選包改為 `cd build/private-release/candidate-pdf`。）
 
 查出主機 IP：
 
@@ -78,12 +84,13 @@ ipconfig getifaddr en0
 ```
 
 在**客體系統**用 Safari 打開 `http://<主機IP>:8000/`，點擊
-`Document-Converter-macos-arm64-pdf-local-candidate.zip` 下載。
+`Document-Converter-macos-arm64-office-ocr-local-candidate.zip` 下載。
+（`pdf` 檔名是 `Document-Converter-macos-arm64-pdf-local-candidate.zip`。）
 
 下載完成後，在客體系統確認標籤真的貼上了：
 
 ```sh
-xattr -p com.apple.quarantine ~/Downloads/Document-Converter-macos-arm64-pdf-local-candidate.zip
+xattr -p com.apple.quarantine ~/Downloads/Document-Converter-macos-arm64-office-ocr-local-candidate.zip
 ```
 
 有輸出（類似 `0083;...;Safari;...`）才算成功模擬。沒有輸出表示傳輸方式不對，請改用 Safari 下載。
@@ -93,8 +100,10 @@ xattr -p com.apple.quarantine ~/Downloads/Document-Converter-macos-arm64-pdf-loc
 ### 4. 核對 ZIP 的 SHA-256
 
 ```sh
-shasum -a 256 ~/Downloads/Document-Converter-macos-arm64-pdf-local-candidate.zip
+shasum -a 256 ~/Downloads/Document-Converter-macos-arm64-office-ocr-local-candidate.zip
 ```
+
+（`pdf` 改核對 `Document-Converter-macos-arm64-pdf-local-candidate.zip`。）
 
 要與建置輸出的 `zip_sha256` 一致。不一致表示傳輸過程出了問題，先解決再往下走。
 
@@ -114,13 +123,21 @@ shasum -a 256 ~/Downloads/Document-Converter-macos-arm64-pdf-local-candidate.zip
 **系統設定 → 隱私權與安全性 → 捲到「安全性」區塊 → 找到被擋的 App → 「仍要打開」**，
 輸入管理者密碼。（此按鈕只在嘗試啟動後的一段時間內出現；若找不到，先再雙擊一次 App。）
 
-放行後確認：
+放行後先確認瀏覽器自動開啟 `http://127.0.0.1:<port>`，看到上傳頁面。接著依 profile 確認。
 
-1. 瀏覽器自動開啟 `http://127.0.0.1:<port>`，看到上傳頁面
-2. 頁面標示接受的格式含 `.pdf`
-3. 上傳一個有文字層的 PDF → 成功轉出 Markdown
-4. 上傳一個掃描的 PDF → 回報「沒有文字層」，而不是空檔案
-5. 上傳一個 `.docx` → 被拒絕為不支援的格式
+`office-ocr`：
+
+1. 頁面列出 `.docx` 與圖片格式（`.png`、`.jpg`、`.jpeg`、`.webp`）
+2. 上傳一個 `.docx` → 成功轉出文字
+3. 上傳一個掃描的 PDF，以及一張圖片 → 都以 macOS 內建文字辨識讀出文字
+4. 上傳一個有文字層的 PDF → 成功轉出文字
+
+`pdf`（掃描檔應回報沒有文字層，`.docx` 應被拒絕）：
+
+1. 頁面標示接受的格式含 `.pdf`
+2. 上傳一個有文字層的 PDF → 成功轉出 Markdown
+3. 上傳一個掃描的 PDF → 回報「沒有文字層」，而不是空檔案
+4. 上傳一個 `.docx` → 被拒絕為不支援的格式
 
 ### 7. 在客體系統確認自我完整性
 
@@ -133,16 +150,20 @@ shasum -a 256 ~/Downloads/Document-Converter-macos-arm64-pdf-local-candidate.zip
 
 （若未搬到 `/Applications`，請改成實際路徑。）
 
-輸出應為：
+`office-ocr` 至少要有這些欄位（指令還會印出其他欄位）：
 
 ```json
 {
-  "profile": "pdf-text",
-  "inputs": [".markdown", ".md", ".pdf", ".txt"],
+  "profile": "office-ocr",
+  "inputs": [".docx", ".jpeg", ".jpg", ".markdown", ".md", ".pdf", ".png", ".pptx", ".txt", ".webp", ".xlsx"],
   "frozen": true,
   "forbidden_loaded": []
 }
 ```
+
+`inputs` 是排序後的清單，包含 `.docx`、`.pptx`、`.xlsx`、`.png`、`.jpg`、`.jpeg`、`.webp`、`.pdf`、`.md`、`.markdown`、`.txt`。
+
+`pdf` 的輸出則是 `"profile": "pdf-text"`，`inputs` 為 `[".markdown", ".md", ".pdf", ".txt"]`，`"frozen": true`，`forbidden_loaded` 為 `[]`。
 
 同時確認客體系統真的沒有 Python，驗收才站得住腳：
 
@@ -165,9 +186,13 @@ which -a python3 python3.12
 | Gatekeeper 阻擋訊息（逐字） | |
 | 經系統設定放行後可啟動 | ☐ |
 | `--diagnostics` 的 `forbidden_loaded` 為空 | ☐ |
-| 文字層 PDF 轉檔成功 | ☐ |
-| 掃描 PDF 回報無文字層 | ☐ |
-| `.docx` 被拒絕 | ☐ |
+| `office-ocr`：`.docx` 轉檔成功 | ☐ |
+| `office-ocr`：掃描 PDF 以 macOS OCR 辨識出文字 | ☐ |
+| `office-ocr`：圖片以 macOS OCR 辨識出文字 | ☐ |
+| `office-ocr`：文字層 PDF 轉檔成功 | ☐ |
+| `pdf`：文字層 PDF 轉檔成功 | ☐ |
+| `pdf`：掃描 PDF 回報無文字層 | ☐ |
+| `pdf`：`.docx` 被拒絕 | ☐ |
 | 客體系統無 Homebrew／uv 的 Python | ☐ |
 
 ## 不想裝虛擬機時的簡化版
@@ -175,13 +200,15 @@ which -a python3 python3.12
 只想看 Gatekeeper 會怎麼擋，可以在主機上手動貼標籤模擬：
 
 ```sh
-cd "build/private-release/candidate-pdf/Document-Converter-macos-arm64-pdf-local-candidate"
+cd "build/private-release/candidate-office-ocr-4fa8881/Document-Converter-macos-arm64-office-ocr-local-candidate"
 xattr -w -r com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" "Document Converter.app"
 open "Document Converter.app"      # 預期被擋
 
 # 測完撕掉標籤恢復原狀
 xattr -dr com.apple.quarantine "Document Converter.app"
 ```
+
+（`pdf` 改到 `build/private-release/candidate-pdf/Document-Converter-macos-arm64-pdf-local-candidate`。）
 
 這只驗收 Gatekeeper，**不驗收「漏帶東西」**——主機上該有的東西都還在。
 兩者不能互相取代。
