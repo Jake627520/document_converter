@@ -28,6 +28,6 @@ Unavailable engines (for example, `apple-vision` on non-macOS or when `pyobjc-fr
 
 ## Data origin & scope
 
-All benchmark inputs are **synthetic** PDFs generated at runtime into a temporary directory by this repository's own builders (`tests/pdf_samples.py` and `tests/ocr_samples.py`) for personal/internal use. No third-party papers, government files, commercial documents, or user documents are included, and no PDFs or reports are committed.
+All benchmark inputs are **synthetic** PDFs generated at runtime into a temporary directory by this repository's own builders (`tests/pdf_samples.py` and `tests/ocr_samples.py`). No third-party papers, government files, commercial documents, or user documents are included, and no PDFs or reports are committed.
 
 Numbers produced by this benchmark measure fidelity against this repository's synthetic ground truth only. They are **not** a published accuracy score for real-world documents.

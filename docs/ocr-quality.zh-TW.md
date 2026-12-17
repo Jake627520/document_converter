@@ -169,7 +169,7 @@ print(report.metrics)
 
 釘選的 PDF 回歸檢查在 `scripts/check_pdf_regression.py`。`tests/fixtures/regression/lock.json` 記錄產生 PDF 的 SHA-256，以及 `docling` 與 `docling-native` 預期 Markdown 的雜湊。`lock.sha256` 釘住這份 lock。一般執行不會改寫這些釘選。`--update` 必須明確指定，而且產生的 PDF 雜湊若漂移就會拒絕繼續。目前釘選七個合成案例：英文文字、繁體中文、中英混合、CJK 格線表、雙欄版面、標題階層，以及兩頁版面。這台 Mac 上，每個案例的 `auto` 都使用了 `docling`。
 
-這些合成資料由本專案產生，供個人與內部使用。內容不含第三方論文、政府檔案、商業文件或使用者文件。本專案自有的程式與文件採用專有 [LICENSE](../LICENSE)：允許個人使用與公司內部使用。本頁把測試方法與資料來源寫進這個倉庫，沒有把資料集發布到別處。
+這些合成資料由本專案產生，內容不含第三方論文、政府檔案、商業文件或使用者文件。本專案自有的程式與文件採用 MIT 授權（Copyright (c) 2026 Jake Chiu），見 [LICENSE](../LICENSE)。本頁把測試方法與資料來源寫進這個倉庫，沒有把資料集發布到別處。
 
 CJK OCR 覆蓋包括 `tests/test_cjk_ocr_quality.py`（離線合成檢查）與 `tests/test_docling_ocr_models.py`（Docling 模型 OCR）。模型模組也斷言：180 度掃描中文頁在轉正步驟之後能被讀回。
 

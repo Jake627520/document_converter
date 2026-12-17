@@ -1,14 +1,16 @@
 # Local installer distribution
 
-Updated: 2026-10-13.
+Updated: 2026-12-16.
 
-The source repository is public; the installation packages are not published with it. The copyright holder builds them and provides them to intended recipients under the accompanying custom proprietary `LICENSE`. A public repository changes neither that license nor the obligations below: it grants no right to resell or redistribute the original Software, and every third-party term still applies to a package that bundles that component. Recipients may use the original Software personally or for their company's own internal operations, including internal commercial use. Except for permitted internal employee copies, recipients may not resell or redistribute the original Software or modified versions. Third-party components retain their own licenses and rights.
+The original Document Converter code and documentation are under the MIT License, Copyright (c) 2026 Jake Chiu. Anyone may use, copy, modify, and redistribute that material under the MIT License, provided the copyright notice and the permission notice are included in all copies or substantial portions. The MIT License applies from the commit that first replaces the root `LICENSE` with the MIT License text. There is no release tag for that change. Copies received earlier under the previous proprietary license do not automatically become MIT. Third-party components keep their own licenses and rights; every third-party term still applies to a package that bundles that component.
 
-## Final license and historical draft
+The source repository is public. The installation packages are not published with it. Building or redistributing a package does not remove the notice, inventory, profile, or review requirements below.
 
-The final root `LICENSE` is the authoritative license for the original Software and carries `Copyright (c) 2026 Jake Chiu`. It follows the marking style of the copyright holder's earlier personal projects. The choice of marking does not establish the complete chain of copyright ownership or authority to license every contribution.
+## Current license and historical draft
 
-An earlier drafting copy of the license, which still carried a copyright-holder placeholder, was removed from the working tree when the repository was made public; it remains in git history and must never be distributed or substituted for the final file. Each package must carry the complete final root `LICENSE` alongside its applicable third-party material and pass the artifact review described below.
+The root `LICENSE` is the MIT License. It is the authoritative license for the original code and documentation and carries `Copyright (c) 2026 Jake Chiu`. The choice of marking does not establish the complete chain of copyright ownership or authority to license every contribution.
+
+An earlier drafting copy of the previous proprietary license, which still carried a copyright-holder placeholder, was removed from the working tree when the repository was made public. It remains in git history and must never be distributed or substituted for the root `LICENSE`. Each package must carry the complete root `LICENSE` alongside its applicable third-party material and pass the artifact review described below.
 
 ## Release scope
 
@@ -19,13 +21,13 @@ Two reviewed profiles exist; each installer states which one it is in its invent
 
 Inspecting the actual artifact is required to confirm either scope. A dependency already installed in a developer's global Python environment is not an approved bundle component.
 
-Other engines may be considered later after their exact packages, dependencies, model artifacts and intended use have been reviewed. A user who installs an engine separately must comply with that engine's terms; the original Software's personal/internal-use permission does not grant rights in it.
+Other engines may be considered later after their exact packages, dependencies, model artifacts and intended use have been reviewed. A user who installs an engine separately must comply with that engine's terms. The MIT License for the original code and documentation does not grant rights in that engine.
 
 ## Documents carried with each installer
 
 The build places these files under `legal/` beside the distributed application and embeds the same directory at `Document Converter.app/Contents/Resources/legal/`:
 
-1. `LICENSE` with the original Software's complete terms and copyright notice.
+1. `LICENSE`, the MIT License, with the copyright notice for the original code and documentation.
 2. `THIRD_PARTY_NOTICES.md` with the explanation of independent third-party rights.
 3. `LICENSE_AUDIT.md` and this `PRIVATE_DISTRIBUTION.md` with the release scope and review limits.
 4. `THIRD_PARTY_INVENTORY.json`, generated for the build, with exact versions, runtime versus build-only roles, and the paths to original license and notice material; the build also carries the resolved `requirements*.lock` files.
@@ -36,13 +38,13 @@ The inventory is generated for each build. These source documents do not substit
 ## Before handing over a package
 
 - Inspect the final inventory and files against the release scope. Resolve missing license texts, unidentified components and applicable source/notice obligations before release.
-- Present the original Software's terms before installation or first use and keep them accessible afterward. Record the package version and checksum with the provided terms; do not claim this alone establishes enforceable assent in every jurisdiction.
+- Present the MIT terms for the original code and documentation before installation or first use and keep them accessible afterward. Record the package version and checksum with the provided terms; do not claim this alone establishes enforceable assent in every jurisdiction.
 - Provide accurate instructions for the included formats and local operation. Do not advertise features the package's profile excludes - PDF for the `text` profile; Office, OCR and scanned-PDF conversion for both - or an engine/model's commercial clearance.
 - A `pdf` profile package must carry the FreeType and Independent JPEG Group acknowledgements in its distribution documentation; `THIRD_PARTY_NOTICES.md` in `legal/` does so. Do not use those projects' names, or the Unicode/ICU copyright holders' names, in advertising or promotion without their permission.
-- Keep internal copies with the original copyright, license and third-party material. Apply the recipient restrictions only to the original Software, preserving independent third-party rights.
+- Keep copies with the copyright notice, the MIT permission notice, and the third-party material. Preserve independent third-party rights.
 
 ## Review boundary
 
-The custom license is a reviewable expression of the authorized personal/internal-use terms. It does not promise zero legal risk or lawyer approval. Its disclaimer is limited by applicable law, and mandatory rights remain effective. Applicable contract formation, consumer rules, intellectual-property ownership and license compatibility may depend on the recipient, jurisdiction and exact distribution.
+The MIT License does not promise zero legal risk or lawyer approval. Its disclaimer is limited by applicable law, and mandatory rights remain effective. Applicable contract formation, consumer rules, intellectual-property ownership and license compatibility may depend on the parties, the jurisdiction and the exact distribution.
 
-The repository was made public on 2026-10-13 under the unchanged proprietary `LICENSE`. That decision covers visibility only. Releasing under MIT or another open-source license remains a separate decision, requiring confirmation of rights in the original material and review of the then-current artifacts; a future change must state which release it covers. These documents make no advance promise to relicense current copies, and a reader who finds the source publicly readable acquires no right the `LICENSE` does not grant.
+On 2026-10-13 the repository was made public under the proprietary `LICENSE` then in force. That decision covered visibility only. It is history, not the current license. The current grant is the MIT License described above. Copies received earlier under the previous proprietary license do not automatically become MIT.

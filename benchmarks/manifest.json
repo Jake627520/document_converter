@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "origin_note": "All benchmark cases are synthetic documents generated locally at runtime by this repository's own builders (tests/pdf_samples.py and tests/ocr_samples.py) for personal/internal use. Results measure synthetic ground-truth fidelity only and are not a published accuracy score for real-world documents.",
+  "origin_note": "All benchmark cases are synthetic documents generated locally at runtime by this repository's own builders (tests/pdf_samples.py and tests/ocr_samples.py). Results measure synthetic ground-truth fidelity only and are not a published accuracy score for real-world documents.",
   "license_note": "Synthetic data generated locally by this project; contains no third-party papers, government files, commercial documents, or user documents.",
   "cases": [
     {

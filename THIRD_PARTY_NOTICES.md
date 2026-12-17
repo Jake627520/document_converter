@@ -1,8 +1,8 @@
 # Third-party components and notices
 
-Updated: 2026-11-09.
+Updated: 2026-12-16.
 
-Document Converter's original code is covered by the custom proprietary `LICENSE`. That license permits personal and company internal use, including internal commercial use, and restricts resale and redistribution of the original Software. **Those restrictions do not apply to third-party components.** Each third-party component retains its own license, notices, and rights; its applicable terms prevail for that component.
+Document Converter's original code and documentation are under the MIT License, Copyright (c) 2026 Jake Chiu. **That license does not relicense third-party components.** Each third-party component retains its own license, notices, and rights; its applicable terms prevail for that component.
 
 ## What accompanies an installation package
 
