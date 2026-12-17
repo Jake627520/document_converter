@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `text`（原本的版本） | `.md`、`.markdown`、`.txt` | 不含任何文件引擎或模型 | 數十 MB |
 | `pdf` | 上述再加上**有文字層的 `.pdf`** | 另含 Docling 不跑模型的 PDF 讀取器 | 數百 MB |
-| `office-ocr`（2026-11-09 新增） | 上述再加上 `.docx`、`.pptx`、`.xlsx`、**掃描的 PDF**、圖片 `.png`、`.jpg`、`.jpeg`、`.webp` | 另含 Docling 的 Office 讀取器（python-docx、python-pptx、openpyxl）與 PyObjC（呼叫 macOS 內建文字辨識的橋接套件） | 尚未建置 |
+| `office-ocr`（2026-11-09 新增） | 上述再加上 `.docx`、`.pptx`、`.xlsx`、**掃描的 PDF**、圖片 `.png`、`.jpg`、`.jpeg`、`.webp` | 另含 Docling 的 Office 讀取器（python-docx、python-pptx、openpyxl）與 PyObjC（呼叫 macOS 內建文字辨識的橋接套件） | ZIP 81,906,366 bytes（約 78 MiB）；`.app` 約 182 MiB |
 
 `pdf` profile 的 PDF 轉檔只抽取 PDF 內既有的文字：**沒有 OCR、不重建標題階層與表格**，
 掃描檔會明確回報「沒有文字層」而不是給你一個空檔案。它不含 PyTorch，也不下載模型。
@@ -59,15 +59,45 @@ build/private-release/venv-office-ocr/bin/python -I -m unittest discover -s test
 
 **驗證狀態。** CI 的 `macos` 工作在 Apple Silicon runner 上依這個 lock 安裝（含 hash 檢查），
 以未凍結的方式啟動 `office-ocr` release，並用真正的 Vision 讀回一張含英文與繁體中文的圖片。
-**以 PyInstaller 凍結成 App 這一步尚未執行**：它需要上面固定的 Python build，只能在擁有者的 Mac 上做。
-PyObjC 按名稱延遲載入 Vision 依賴的 Foundation、Quartz、CoreML 等橋接模組，profile 已把它們整包收入；
-凍結後是否齊全，要由 `--diagnostics` 與上面的實際轉換確認。
+
+2026-12-17 在擁有者的 Apple Silicon Mac（macOS 27.2.1）由 `4fa8881`（`main`，PR #50 的合併）凍結出候選包：
+
+```sh
+build/private-release/venv-office-ocr/bin/python -I scripts/packaging/build_macos.py --profile office-ocr --output-dir build/private-release/candidate-office-ocr-4fa8881
+```
+
+產物在 `build/private-release/candidate-office-ocr-4fa8881/`。ZIP
+`Document-Converter-macos-arm64-office-ocr-local-candidate.zip` 為 81,906,366 bytes（約 78 MiB），
+SHA-256 `4e78eb4c6fe939e7aec49f8d8fd42fb67d1f4ffa6cfd7227aaef3557fc1ba5ef`。
+`Document Converter.app` 約 182 MiB（`du -sh`）。建置輸出 `distribution_ready` 為 false。
+`codesign --verify --deep --strict` 通過。簽章是 ad-hoc，沒有 Developer ID，也沒有 Apple notarization。
+`--diagnostics` 顯示 `"profile": "office-ocr"`、`"frozen": true`、`forbidden_loaded` 為 `[]`。
+候選包 `legal/LICENSE` 與 `Document Converter.app/Contents/Resources/legal/LICENSE` 都是 MIT License
+（`MIT License`，`Copyright (c) 2026 Jake Chiu`），與根目錄 `LICENSE` 位元組相同（SHA-256 開頭 `78ee9b0d`）。
+`.venv/bin/python scripts/packaging/audit_notices.py --profile office-ocr` 結束碼 0：71 個固定版本都有 notice；
+`pyobjc-core`、`pyobjc-framework-CoreML`、`pyobjc-framework-Vision` 13.0 使用各自原始碼套件裡已審查的 `License.txt`。
+`OFFICE_OCR_FROZEN_APP` 指向該候選 App 執行檔時，`.venv/bin/python -m pytest tests/test_office_ocr_frozen_first_request.py -v` 4 項通過
+（diagnostics、第一次請求的圖片 OCR、掃描 PDF OCR、文字層 PDF）。
+`build/private-release/venv-office-ocr/bin/python -I -m unittest discover -s tests -p test_release_packaging.py -k OfficeOcr -v`
+6 項通過。這 6 項跑的是原始碼裡未凍結的 release，不是已建置的 `.app`。
+
+此候選包尚未在乾淨的目標 Mac 或乾淨的 macOS 虛擬機上驗證，也尚未在乾淨機器上用 Finder 開啟。
+`distribution_ready` 仍為 false，要等乾淨機器驗證，以及 CHG-006 其餘驗收關卡：
+fresh-context acceptance review、權利人確認、安裝包內容與 native inventory 確認、獨立驗收。
 
 **Mac 上的驗證紀錄。** 2026-10-12／13 在 Apple Silicon Mac 上建置 `pdf` 候選包，經 Finder 開啟並轉換真實文件。
 2026-11-08 在 macOS 27.2 由 `ccd843d` 重新建置（`candidate-pdf-ccd843d`，Pillow 13.0.0，ZIP SHA-256
 `2ed5658938ff3967cd7a505d7e831e01cc9643c4502f5a07e956cf60c8a54e5c`，ad-hoc 簽章）：`pip-audit` 在兩個 profile 的固定版本中都找不到已知漏洞；9 項 release 測試通過；`--diagnostics` 顯示 `pdf-text`、`forbidden_loaded` 為空；
 以 `--no-browser` 啟動後，中文檔名的文字層 PDF 轉成純文字與 Docling JSON 並沿用原檔名（JSON 內的 `name` 與 HTML 標題也是原檔名）、兩個檔案以 ZIP 回傳、
 `.docx` 被擋、掃描檔回報沒有文字層。這次沒有經 Finder 雙擊開啟，也還沒裝到第二台 Mac。
+2026-12-17 在同一台擁有者的 Apple Silicon Mac（macOS 27.2.1）由 `4fa8881` 建置 `office-ocr` 候選包
+（`candidate-office-ocr-4fa8881`，ZIP 81,906,366 bytes、約 78 MiB，SHA-256
+`4e78eb4c6fe939e7aec49f8d8fd42fb67d1f4ffa6cfd7227aaef3557fc1ba5ef`，`.app` 約 182 MiB，ad-hoc 簽章）：
+`codesign --verify --deep --strict` 通過；`--diagnostics` 顯示 `office-ocr`、`frozen` 為 true、`forbidden_loaded` 為空；
+`audit_notices.py --profile office-ocr` 通過（71 個 notice）；凍結 App 的首次請求測試 4 項通過；
+6 項 `OfficeOcr` 測試通過，跑的是原始碼裡未凍結的 release，不是已建置的 `.app`。`distribution_ready` 為 false。
+尚未在乾淨的目標 Mac 或乾淨的 macOS 虛擬機驗證，也尚未在乾淨機器上經 Finder 開啟。
+CHG-006 其餘關卡（fresh-context acceptance review、權利人確認、安裝包內容與 native inventory 確認、獨立驗收）仍未完成。
 
 ---
 
