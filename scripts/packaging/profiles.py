@@ -209,6 +209,8 @@ PDF = Profile(
         "engines/docling_engine.py",
         "engines/docling_native_engine.py",
         "engine_watchdog.py",
+        "engine_isolation.py",
+        "engine_worker.py",
     ],
     candidate_notice=(
         "Local test candidate only. Text-layer PDF, Markdown and UTF-8 text to Markdown/HTML.\n"
