@@ -21,6 +21,10 @@ from .pdf.ocr_recovery import (
 from .pdf.page_router import _write_single_page_pdf
 from .writer import write_result
 from .formats import SUPPORTED
+from .conversion_control import check_cancelled, conversion_scope, current_max_file_size_mb, current_max_pages
+from .coverage import attach_coverage_summary
+from .engine_watchdog import convert_with_watchdog
+from .limits import check_input_bounds
 
 DEFAULT_PARALLEL = 1
 MAX_WORKER_LIMIT = 4
@@ -117,7 +121,7 @@ def _convert_with_engines(path: Path, engine_name: str, image_mode: ImageMode) -
     failures: list[Exception] = []
     for engine in choose_engine(engine_name, path, profile=profile):
         try:
-            result = engine.convert(path, image_mode)
+            result = convert_with_watchdog(engine, path, image_mode)
             _apply_pdf_profile_notes(result, profile)
             return result
         except Exception as e:
@@ -159,7 +163,7 @@ def _convert_isolated_page(
             continue
 
         def _once(current=engine) -> ConversionResult:
-            return current.convert(page_pdf, image_mode)
+            return convert_with_watchdog(current, page_pdf, image_mode)
 
         def _on_retry(
             retry_number: int,
@@ -312,30 +316,53 @@ def convert_one(path: Path, engine_name: str, image_mode: ImageMode) -> Conversi
     if not path.exists():
         raise FileNotFoundError(f"Input file not found: {path}")
 
-    try:
-        result = _convert_with_engines(path, engine_name, image_mode)
-        if path.suffix.lower() == ".pdf":
-            native_engine = DoclingNativePdfEngine() if result.engine == "docling-native" else None
-            return fill_uncovered_pdf_pages(
+    check_cancelled()
+    check_input_bounds(
+        path,
+        max_pages=current_max_pages(),
+        max_file_size_mb=current_max_file_size_mb(),
+    )
+
+    def _run() -> ConversionResult:
+        try:
+            result = _convert_with_engines(path, engine_name, image_mode)
+            if path.suffix.lower() == ".pdf":
+                native_engine = DoclingNativePdfEngine() if result.engine == "docling-native" else None
+                result = fill_uncovered_pdf_pages(
+                    path,
+                    result,
+                    ocr_engines=_ocr_engines_for_coverage(path),
+                    native_engine=native_engine,
+                )
+            return attach_coverage_summary(path, result)
+        except EngineError as exc:
+            # Successful whole-document conversion already returned. Page recovery
+            # runs only after every selected engine failed, and only for PDFs.
+            if path.suffix.lower() == ".pdf" and str(exc).startswith("All engines failed"):
+                recovered = recover_failed_pdf_via_pages(
+                    path,
+                    engine_name,
+                    image_mode,
+                    original_error=exc,
+                )
+                if recovered is not None:
+                    return attach_coverage_summary(path, recovered)
+            raise
+
+    from .conversion_control import _deadline
+
+    if _deadline.get() is None:
+        with conversion_scope(
+            max_pages=current_max_pages(),
+            max_file_size_mb=current_max_file_size_mb(),
+        ):
+            check_input_bounds(
                 path,
-                result,
-                ocr_engines=_ocr_engines_for_coverage(path),
-                native_engine=native_engine,
+                max_pages=current_max_pages(),
+                max_file_size_mb=current_max_file_size_mb(),
             )
-        return result
-    except EngineError as exc:
-        # Successful whole-document conversion already returned. Page recovery
-        # runs only after every selected engine failed, and only for PDFs.
-        if path.suffix.lower() == ".pdf" and str(exc).startswith("All engines failed"):
-            recovered = recover_failed_pdf_via_pages(
-                path,
-                engine_name,
-                image_mode,
-                original_error=exc,
-            )
-            if recovered is not None:
-                return recovered
-        raise
+            return _run()
+    return _run()
 
 def _process_single_item(
     path: Path,
@@ -348,11 +375,19 @@ def _process_single_item(
     source_root: Path | None,
     output_stem: str,
     strip_bare_numbers: bool = False,
+    timeout_seconds: float | None = None,
+    max_pages: int | None = None,
+    max_file_size_mb: float | None = None,
 ) -> dict:
     rel_parent = path.parent.relative_to(source_root) if (source_root and source_root.is_dir()) else Path(".")
     target_outdir = output_dir / rel_parent
     try:
-        result = convert_one(path, engine_name, image_mode)
+        with conversion_scope(
+            timeout_seconds=timeout_seconds,
+            max_pages=max_pages,
+            max_file_size_mb=max_file_size_mb,
+        ):
+            result = convert_one(path, engine_name, image_mode)
         if not result.has_recovered_text():
             return {
                 "path": path,
@@ -380,10 +415,15 @@ def _process_single_item(
             "metadata": result.metadata,
         }
     except Exception as exc:
+        from .conversion_control import ConversionControlError
+
+        error = str(exc)
+        if isinstance(exc, ConversionControlError):
+            error = str(exc)
         return {
             "path": path,
             "success": False,
-            "error": str(exc),
+            "error": error,
             "warnings": [],
             "metadata": {},
         }
@@ -399,6 +439,9 @@ def process_batch(
     parallel: int = DEFAULT_PARALLEL,
     source_root: Path | None = None,
     strip_bare_numbers: bool = False,
+    timeout_seconds: float | None = None,
+    max_pages: int | None = None,
+    max_file_size_mb: float | None = None,
 ) -> list[dict]:
     """
     Process a list of input documents sequentially or in parallel.
@@ -457,6 +500,9 @@ def process_batch(
                 source_root=source_root,
                 output_stem=output_stems[p],
                 strip_bare_numbers=strip_bare_numbers,
+                timeout_seconds=timeout_seconds,
+                max_pages=max_pages,
+                max_file_size_mb=max_file_size_mb,
             )
             for p in inputs
         ]
@@ -478,6 +524,9 @@ def process_batch(
                 source_root,
                 output_stems[p],
                 strip_bare_numbers,
+                timeout_seconds,
+                max_pages,
+                max_file_size_mb,
             ): p
             for p in inputs
         }

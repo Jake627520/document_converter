@@ -30,6 +30,9 @@ SHARED_SOURCES = [
     "renderer.py",
     "models.py",
     "cleaner.py",
+    "coverage.py",
+    "conversion_control.py",
+    "limits.py",
     "__init__.py",
 ]
 
@@ -140,7 +143,7 @@ TEXT = Profile(
         "Local test candidate only. Markdown and UTF-8 text to Markdown/HTML.\n"
         "Apple Silicon macOS only; no PDF/OCR/Office engines or models.\n"
         "No Developer ID signing or notarization; no distribution approval.\n"
-        "Closing the browser does not stop the app; quit Document Converter in Activity Monitor.\n"
+        "Closing the browser does not stop the app; use Quit local server on the page, or quit Document Converter in Activity Monitor.\n"
     ),
 )
 
@@ -205,6 +208,7 @@ PDF = Profile(
         "engines/base.py",
         "engines/docling_engine.py",
         "engines/docling_native_engine.py",
+        "engine_watchdog.py",
     ],
     candidate_notice=(
         "Local test candidate only. Text-layer PDF, Markdown and UTF-8 text to Markdown/HTML.\n"
@@ -212,7 +216,7 @@ PDF = Profile(
         "levels, no table reconstruction. A scanned PDF has no text layer and converts to nothing.\n"
         "No Office or image formats, no model weights, no model downloads.\n"
         "No Developer ID signing or notarization; no distribution approval.\n"
-        "Closing the browser does not stop the app; quit Document Converter in Activity Monitor.\n"
+        "Closing the browser does not stop the app; use Quit local server on the page, or quit Document Converter in Activity Monitor.\n"
     ),
 )
 
@@ -269,7 +273,7 @@ OFFICE_OCR = Profile(
         "(Apple's Vision framework): paragraphs only, no heading levels or tables, and it can be wrong.\n"
         "No model weights, no model downloads, no deep-learning runtime.\n"
         "No Developer ID signing or notarization; no distribution approval.\n"
-        "Closing the browser does not stop the app; quit Document Converter in Activity Monitor.\n"
+        "Closing the browser does not stop the app; use Quit local server on the page, or quit Document Converter in Activity Monitor.\n"
     ),
 )
 

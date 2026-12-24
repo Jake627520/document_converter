@@ -158,8 +158,8 @@ PyInstaller 官方說明允許在符合依賴授權的前提下使用例外條�
 下載為檔案，多個輸出下載為 ZIP；下載通常位於瀏覽器的 Downloads 資料夾。
 
 上傳內容與轉換輸出使用每次請求專屬的系統暫存資料夾；請求完成後即清除。
-瀏覽器已下載的輸出檔會保留在 Downloads。關閉瀏覽器不會停止 App；請在
-「活動監視器」搜尋並退出 **Document Converter**，以停止本機服務。
+瀏覽器已下載的輸出檔會保留在 Downloads。關閉瀏覽器不會停止 App；請用頁面上的
+「結束本機服務」，或在「活動監視器」搜尋並退出 **Document Converter**。
 
 此候選包只有 ad-hoc 簽章，沒有 Developer ID 簽章或 Apple notarization。
 macOS 首次開啟時可能顯示安全性警告。請勿為了開啟它而停用 Gatekeeper；
@@ -179,7 +179,7 @@ build/private-release/venv/bin/python -I -m unittest discover -s tests -p test_r
 "build/private-release/candidate/Document-Converter-macos-arm64-local-candidate/Document Converter.app/Contents/MacOS/Document Converter" --no-browser --port 18767
 ```
 
-HTTP smoke 使用新的 loopback port，驗證首頁、Markdown round trip、HTML、UTF-8 TXT、PDF 拒絕、非法 UTF-8 與 Host／Origin 安全邊界。`--diagnostics` 報告 frozen 狀態與 import paths，拒絕已載入的 forbidden engines。正常開啟 `.app` 會選可用 loopback port 並開啟預設瀏覽器。關閉頁面不會停止背景程式；在「活動監視器」退出 Document Converter，或從 CLI 啟動時按 Ctrl-C。測試使用 `--no-browser`；Finder 雙擊與 GUI 啟動仍未驗證。
+HTTP smoke 使用新的 loopback port，驗證首頁、Markdown round trip、HTML、UTF-8 TXT、PDF 拒絕、非法 UTF-8 與 Host／Origin 安全邊界。`--diagnostics` 報告 frozen 狀態與 import paths，拒絕已載入的 forbidden engines。正常開啟 `.app` 會選可用 loopback port 並開啟預設瀏覽器。關閉頁面不會停止背景程式；請用頁面上的「結束本機服務」、在「活動監視器」退出 Document Converter，或從 CLI 啟動時按 Ctrl-C。測試使用 `--no-browser`；Finder 雙擊與 GUI 啟動仍未驗證。
 
 乾淨機器的安裝驗收不需要第二台 Mac：`docs-release/macos-vm-verification.md` 是用免費的 macOS 虛擬機
 （Apple 授權允許同一台 Apple Silicon Mac 同時執行 2 台）走完「同事收到 App」全程的 SOP，

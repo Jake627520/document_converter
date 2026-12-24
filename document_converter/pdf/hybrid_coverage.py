@@ -77,7 +77,9 @@ def _engine_page_converter(engine: Engine) -> OcrPageConverter:
         with tempfile.TemporaryDirectory() as tmp_dir:
             page_pdf = Path(tmp_dir) / f"page_{page_number}.pdf"
             _write_single_page_pdf(path, page_number, page_pdf)
-            result = engine.convert(page_pdf, "none")
+            from document_converter.engine_watchdog import convert_with_watchdog
+
+            result = convert_with_watchdog(engine, page_pdf, "none")
             markdown = (result.markdown or "").strip()
             text = (result.text or markdown).strip()
             if not text and not markdown:
@@ -131,6 +133,12 @@ def convert_pdf_by_page(
         ocr_engines=list(ocr_engines) if ocr_engines is not None else None,
     )
     merged = merge_page_results(page_results)
+    try:
+        from document_converter.pdf.quality import evaluate_quality
+
+        quality_report = evaluate_quality(merged)
+    except Exception:
+        quality_report = None
 
     engines_used: list[str] = []
     uncovered: list[int] = []
@@ -167,6 +175,16 @@ def convert_pdf_by_page(
             ),
         },
     )
+    if quality_report is not None:
+        result.metadata["quality_report"] = {
+            "status": quality_report.status,
+            "total_pages": quality_report.total_pages,
+            "processed_pages": quality_report.processed_pages,
+            "ocr_pages": quality_report.ocr_pages,
+            "failed_pages": list(quality_report.failed_pages),
+            "warnings": list(quality_report.warnings),
+            "metrics": dict(quality_report.metrics),
+        }
     if uncovered:
         result.metadata["incomplete_pdf_coverage"] = True
     return result
@@ -229,13 +247,17 @@ def convert_office_ocr_pdf(
     text_pages = text_layer_pages(profiles)
 
     if not profiles or not ocr_pages:
-        result = native_engine.convert(path, "none")
+        from document_converter.engine_watchdog import convert_with_watchdog
+
+        result = convert_with_watchdog(native_engine, path, "none")
         if result.has_recovered_text():
             return result
-        return ocr_engine.convert(path, "none")
+        return convert_with_watchdog(ocr_engine, path, "none")
 
     if not text_pages:
-        return ocr_engine.convert(path, "none")
+        from document_converter.engine_watchdog import convert_with_watchdog
+
+        return convert_with_watchdog(ocr_engine, path, "none")
 
     mixed = convert_pdf_by_page(
         path,
@@ -246,7 +268,9 @@ def convert_office_ocr_pdf(
     if mixed.has_recovered_text():
         return mixed
 
-    native = native_engine.convert(path, "none")
+    from document_converter.engine_watchdog import convert_with_watchdog
+
+    native = convert_with_watchdog(native_engine, path, "none")
     if native.has_recovered_text():
         return fill_uncovered_pdf_pages(
             path,
@@ -254,4 +278,4 @@ def convert_office_ocr_pdf(
             ocr_engines=[ocr_engine],
             native_engine=native_engine,
         )
-    return ocr_engine.convert(path, "none")
+    return convert_with_watchdog(ocr_engine, path, "none")

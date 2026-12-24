@@ -15,8 +15,8 @@ against the source document before you rely on it.
 2. For a PDF, run `document-converter inspect paper.pdf`. The table reports page
    count, sampled character count, whether a text layer was found, the
    whole-document class (`text_based`, `scanned`, `hybrid`, or `unknown`), and
-   which analyzer ran. `inspect_pdf()` samples up to 10 pages. A mixed file can
-   therefore be classed from a prefix of the document.
+   which analyzer ran. `inspect_pdf()` analyzes every page, so scanned pages
+   later in a mixed file change the classification.
 3. Convert the file and read every warning the CLI prints. The web page and the
    macOS app also attach notes such as `model-free` and `ocr`.
 4. If conversion recovers no text, the converter refuses to write an empty file
@@ -24,8 +24,10 @@ against the source document before you rely on it.
 5. Compare the output with the source. Check that headings, table rows, column
    order, Traditional or Simplified glyphs, and page coverage match. OCR text
    can be wrong even when the conversion succeeded.
-6. When you need the rule-based quality report, call the Python API below. The
-   CLI and the browser workbench do not print that report.
+6. The CLI and the browser workbench print a coverage summary (total pages,
+   pages with text or OCR coverage, OCR pages, uncovered pages, warnings).
+   They do not print an accuracy percentage. When you need the full rule-based
+   quality report, call the Python API below.
 
 ```python
 from pathlib import Path
@@ -358,8 +360,8 @@ verification path, and read the GitHub logs when a hosted job matters.
   structure with models.
 - Layout refinement does not rewrite scanned OCR output when the digital
   text layer does not cover the converted text.
-- Default conversion does not attach `QualityReport`. Users have to call
-  `evaluate_quality()` themselves.
+- Default conversion attaches a coverage summary. The full `QualityReport` is
+  included when page-level merge ran; otherwise call `evaluate_quality()`.
 - Page recovery after a failed whole-document conversion omits JSON.
 - A successful conversion that recovered no text is not retried page by page.
 - `apple-vision` is macOS-only and was not measured on this Mac.

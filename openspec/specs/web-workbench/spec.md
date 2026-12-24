@@ -32,7 +32,7 @@ A POST request MUST be refused with HTTP 403 when it carries `Sec-Fetch-Site: cr
 - **THEN** the origin is accepted
 
 ### Requirement: Bound request size, file size, file count and concurrent work
-The workbench MUST admit at most `MAX_ACTIVE_REQUESTS` (2) active requests and MUST refuse a further request before reading its body. It MUST refuse a request whose declared `Content-Length` exceeds `MAX_REQUEST_BYTES` (25 MiB) before reading the body, and MUST count streamed body chunks without aggregating them, refusing with HTTP 413 before forwarding a chunk that would pass the cap. It MUST refuse with HTTP 413 any single file over `MAX_FILE_BYTES` (24 MiB), and with HTTP 400 a request with fewer than 1 or more than `MAX_FILE_COUNT` (5) files. The page MUST check the same 24 MiB limit per file and in total before it sends anything.
+The workbench MUST admit at most `MAX_ACTIVE_REQUESTS` (2) active requests and MUST refuse a further request before reading its body. `GET /health`, `POST /cancel`, and `POST /quit` MAY bypass that admission cap so status, cancellation, and shutdown stay reachable, but they MUST still enforce loopback Host checks, and mutating POSTs MUST still enforce the same Origin and `Sec-Fetch-Site` checks as `/convert`. It MUST refuse a request whose declared `Content-Length` exceeds `MAX_REQUEST_BYTES` (25 MiB) before reading the body, and MUST count streamed body chunks without aggregating them, refusing with HTTP 413 before forwarding a chunk that would pass the cap. It MUST refuse with HTTP 413 any single file over `MAX_FILE_BYTES` (24 MiB), and with HTTP 400 a request with fewer than 1 or more than `MAX_FILE_COUNT` (5) files. The page MUST check the same 24 MiB limit per file and in total before it sends anything.
 
 #### Scenario: Active request limit reached
 - **WHEN** two requests are active and a third arrives
@@ -169,3 +169,17 @@ Conversion responses and the loopback, cross-site and size refusals MUST be word
 #### Scenario: No language is sent
 - **WHEN** a request without `Accept-Language` names an invalid output format
 - **THEN** the refusal is worded in Traditional Chinese
+
+### Requirement: Keep conversion off the event loop and allow cancel
+Heavy conversion work MUST run off the FastAPI event loop so `/health` and the page stay responsive. The workbench MUST accept an optional conversion job id and a local `POST /cancel` that cooperatively cancels that job. Temporary upload directories MUST still be removed after success, failure, or cancel.
+
+#### Scenario: Health during conversion
+- **WHEN** a conversion is in progress
+- **THEN** `GET /health` still answers on the loopback host
+
+### Requirement: Quit the local server from the page
+The workbench MUST offer a local Quit action protected by the same loopback Host and POST Origin checks as other mutating endpoints, and MUST tell the reader that closing the browser tab does not stop the local server.
+
+#### Scenario: Quit from the workbench
+- **WHEN** the page is opened in English
+- **THEN** it shows Quit local server and a notice that closing the tab does not stop the local server

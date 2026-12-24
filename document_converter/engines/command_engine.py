@@ -10,18 +10,31 @@ from ..models import ConversionResult, ImageMode
 ENGINE_TIMEOUT_SECONDS = 300
 
 
+def _timeout_seconds() -> float:
+    try:
+        from ..conversion_control import current_timeout_seconds
+
+        timeout = current_timeout_seconds()
+    except Exception:
+        timeout = float(ENGINE_TIMEOUT_SECONDS)
+    if timeout <= 0:
+        return float(ENGINE_TIMEOUT_SECONDS)
+    return timeout
+
+
 def _run_cli(cmd: list[str]) -> None:
+    timeout = _timeout_seconds()
     try:
         subprocess.run(
             cmd,
             check=True,
             capture_output=True,
             text=True,
-            timeout=ENGINE_TIMEOUT_SECONDS,
+            timeout=timeout,
         )
     except subprocess.TimeoutExpired as e:
         raise EngineError(
-            f"Engine timed out after {ENGINE_TIMEOUT_SECONDS} seconds: {cmd[0]}"
+            f"Engine timed out after {timeout:g} seconds: {cmd[0]}"
         ) from e
     except subprocess.CalledProcessError as e:
         raise EngineError(e.stderr or str(e)) from e

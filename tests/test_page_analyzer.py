@@ -137,11 +137,13 @@ class TestPageAnalyzer(unittest.TestCase):
                 self.assertTrue(page.has_images)
                 self.assertTrue(page.needs_ocr)
 
-            # Existing inspect_pdf() behavior remains unchanged (samples first 10 pages by default).
+            # inspect_pdf() now analyzes every page, so later scans change the class.
             doc_profile = inspect_pdf(pdf_path)
             self.assertIsInstance(doc_profile, PdfProfile)
             self.assertEqual(doc_profile.page_count, 14)
-            self.assertEqual(doc_profile.classification, "text_based")
+            self.assertEqual(doc_profile.classification, "hybrid")
+            self.assertTrue(doc_profile.is_scanned)
+            self.assertEqual(doc_profile.details.get("ocr_pages"), [11, 12, 13, 14])
 
     def test_pypdfium2_analyzer_classifies_mixed_pages_when_pypdf_is_absent(self):
         try:
