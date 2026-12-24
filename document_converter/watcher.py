@@ -67,6 +67,9 @@ class DirectoryWatcher:
         timeout_seconds: float | None = None,
         max_pages: int | None = None,
         max_file_size_mb: float | None = None,
+        mode: str = "balanced",
+        frontmatter: bool = False,
+        obsidian: bool = False,
         snapshot_fn: Callable[[Path, Path], dict[Path, tuple[int, int]]] = snapshot_directory,
     ):
         self.source, self.output_dir = validate_watch_paths(source, output_dir)
@@ -80,6 +83,9 @@ class DirectoryWatcher:
         self.timeout_seconds = timeout_seconds
         self.max_pages = max_pages
         self.max_file_size_mb = max_file_size_mb
+        self.mode = mode
+        self.frontmatter = frontmatter
+        self.obsidian = obsidian
         self.snapshot_fn = snapshot_fn
         self.previous: dict[Path, tuple[int, int]] = {}
         self.processed: dict[Path, tuple[int, int]] = {}
@@ -108,6 +114,9 @@ class DirectoryWatcher:
             timeout_seconds=self.timeout_seconds,
             max_pages=self.max_pages,
             max_file_size_mb=self.max_file_size_mb,
+            mode=self.mode,
+            frontmatter=self.frontmatter,
+            obsidian=self.obsidian,
         )
         # Mark every submitted fingerprint, including isolated failures, so an
         # unchanged bad file does not flood the terminal on every poll.

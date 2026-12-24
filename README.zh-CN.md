@@ -204,6 +204,9 @@ document-converter convert paper.pdf --to md --to html --to json --to txt
 document-converter convert ./documents --to md --output ./converted
 document-converter inspect paper.pdf
 document-converter list-engines
+document-converter convert paper.pdf --to md --mode fast
+document-converter convert paper.pdf --to md --obsidian --images referenced
+document-converter mcp
 ```
 
 `inspect` 会报告 PDF 是否有文字层。转换后请阅读警告。写出的文件仍可能有 OCR 错误、缺页，或被摊平的表格。如何判断输出，见[OCR 与 PDF 转换质量](docs/ocr-quality.zh-CN.md)。

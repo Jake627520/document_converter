@@ -66,6 +66,24 @@ def convert(
         "--report",
         help="text (default summary lines) or json (structured coverage report, no accuracy percentage).",
     ),
+    mode: str = typer.Option(
+        "balanced",
+        "--mode",
+        help=(
+            "fast, balanced, or high-fidelity. Default balanced. "
+            "An explicit --engine other than auto overrides mode routing."
+        ),
+    ),
+    frontmatter: bool = typer.Option(
+        False,
+        "--frontmatter",
+        help="Prepend YAML frontmatter with source, mode, engine, timestamp, coverage, and warnings.",
+    ),
+    obsidian: bool = typer.Option(
+        False,
+        "--obsidian",
+        help="Write Obsidian/agent Markdown: YAML frontmatter plus the deterministic <stem>_assets folder when images are referenced.",
+    ),
 ):
     """Convert local documents to Markdown/HTML/JSON/text."""
     valid = {"md", "html", "json", "txt"}
@@ -80,6 +98,10 @@ def convert(
         raise typer.BadParameter("images must be none, referenced, or embedded")
     if report not in {"text", "json"}:
         raise typer.BadParameter("--report must be text or json")
+    if mode not in {"fast", "balanced", "high-fidelity"}:
+        raise typer.BadParameter("--mode must be fast, balanced, or high-fidelity")
+    if obsidian:
+        frontmatter = True
     if timeout is None:
         timeout = default_engine_timeout_seconds()
     if timeout < 0:
@@ -123,6 +145,9 @@ def convert(
                 timeout_seconds=timeout,
                 max_pages=max_pages,
                 max_file_size_mb=max_file_size_mb,
+                mode=mode,
+                frontmatter=frontmatter,
+                obsidian=obsidian,
                 on_results=report_watch_results,
             )
         except KeyboardInterrupt:
@@ -144,6 +169,9 @@ def convert(
         timeout_seconds=timeout,
         max_pages=max_pages,
         max_file_size_mb=max_file_size_mb,
+        mode=mode,
+        frontmatter=frontmatter,
+        obsidian=obsidian,
     )
 
     table = Table("Source", "Engine", "Type", "Outputs", "Status")
@@ -255,6 +283,13 @@ def list_engines():
         # markup=False: Rich would otherwise swallow an extras list such as
         # [convert-core,format-office] as a style tag.
         console.print(f"{name:14} {found:12} {role:26} {install}", soft_wrap=True, markup=False)
+
+@app.command("mcp")
+def mcp():
+    """Start a local stdio MCP server (JSON-RPC 2.0). No network listener."""
+    from .mcp_server import serve
+
+    serve()
 
 @app.command("web")
 def web(
