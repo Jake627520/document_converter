@@ -189,6 +189,21 @@ class DoclingAdapterTests(unittest.TestCase):
             with self.assertRaisesRegex(EngineError, "Docling is not installed"):
                 DoclingEngine().convert(Path("paper.pdf"), "none")
 
+    def test_docling_pipeline_stays_on_cpu_with_rapidocr_onnx(self):
+        try:
+            from docling.datamodel.pipeline_options import RapidOcrOptions
+            from document_converter.engines.docling_engine import _cpu_pipeline_options
+        except Exception:
+            self.skipTest("Docling is not installed")
+        options = _cpu_pipeline_options()
+        self.assertEqual(str(options.accelerator_options.device), "cpu")
+        try:
+            import onnxruntime  # noqa: F401
+        except Exception:
+            self.skipTest("onnxruntime is not installed")
+        self.assertIsInstance(options.ocr_options, RapidOcrOptions)
+        self.assertEqual(options.ocr_options.backend, "onnxruntime")
+
     def test_document_serialization_preserves_unicode_and_plain_text(self):
         document = SimpleNamespace(
             export_to_markdown=lambda: "## Title\n\n- 項目\n```python\nprint(1)\n```\n",
