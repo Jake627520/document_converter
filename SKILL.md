@@ -19,17 +19,20 @@ Use this skill when the user asks to convert one or more documents between sourc
 
 ## Commands
 ```bash
-document-converter INPUT --to md
-document-converter INPUT --to html
-document-converter INPUT --to md html json
-document-converter INPUT --output ./out --images referenced
-document-converter ./docs --to md html --output ./out
-document-converter INPUT --engine auto
-document-converter INPUT --engine docling
-document-converter INPUT --engine marker
-document-converter INPUT --engine mineru
-document-converter INPUT --engine docling-office   # .docx .pptx .xlsx, no model
-document-converter INPUT --engine apple-vision     # macOS built-in OCR, scans and photos
+document-converter convert INPUT --to md
+document-converter convert INPUT --to html
+document-converter convert INPUT --to md --to html --to json
+document-converter convert INPUT --output ./out --images referenced
+document-converter convert ./docs --to md --to html --output ./out
+document-converter convert INPUT --engine auto
+document-converter convert INPUT --engine docling
+document-converter convert INPUT --engine marker
+document-converter convert INPUT --engine mineru
+document-converter convert INPUT --engine docling-office   # .docx .pptx .xlsx, no model
+document-converter convert INPUT --engine apple-vision     # macOS built-in OCR, scans and photos
+document-converter inspect INPUT
+document-converter list-engines
+document-converter web --port 8765
 ```
 
 ## Engine policy

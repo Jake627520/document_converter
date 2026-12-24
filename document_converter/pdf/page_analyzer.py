@@ -7,9 +7,27 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from document_converter.detector import _is_cjk
-
 PageClassification = Literal["text_based", "scanned", "hybrid", "blank", "unknown"]
+
+
+def _is_cjk(char: str) -> bool:
+    """Check if character belongs to CJK (Chinese, Japanese, Korean) Unicode blocks.
+
+    Kept local so page analysis can run in the office-ocr release, which
+    excludes document_converter.detector.
+    """
+    cp = ord(char)
+    return (
+        0x4E00 <= cp <= 0x9FFF
+        or 0x3400 <= cp <= 0x4DBF
+        or 0x20000 <= cp <= 0x2A6DF
+        or 0xF900 <= cp <= 0xFAFF
+        or 0x3040 <= cp <= 0x309F
+        or 0x30A0 <= cp <= 0x30FF
+        or 0xAC00 <= cp <= 0xD7AF
+        or 0x1100 <= cp <= 0x11FF
+        or 0xFF00 <= cp <= 0xFFEF
+    )
 
 _TEXT_THRESHOLD = 25.0
 _SCANNED_MAX_EFFECTIVE_CHARS = 10.0
@@ -231,6 +249,75 @@ def _analyze_with_fitz(path: Path) -> list[PageProfile]:
     return pages
 
 
+def _pypdfium2_page_has_images(page) -> bool:
+    try:
+        import pypdfium2.raw as pdfium_c
+
+        return any(True for _ in page.get_objects(filter=[pdfium_c.FPDF_PAGEOBJ_IMAGE]))
+    except Exception:
+        try:
+            return any(True for _ in page.get_objects())
+        except Exception:
+            return False
+
+
+def _analyze_with_pypdfium2(path: Path) -> list[PageProfile]:
+    import pypdfium2
+
+    pages: list[PageProfile] = []
+    document = pypdfium2.PdfDocument(str(path))
+    try:
+        for index in range(len(document)):
+            page_number = index + 1
+            page = document[index]
+            try:
+                textpage = page.get_textpage()
+                try:
+                    text = textpage.get_text_bounded() or ""
+                finally:
+                    textpage.close()
+                has_images = _pypdfium2_page_has_images(page)
+            except Exception as exc:
+                pages.append(
+                    PageProfile(
+                        page_number=page_number,
+                        classification="unknown",
+                        has_text_layer=False,
+                        has_images=False,
+                        image_coverage=None,
+                        needs_ocr=False,
+                        warnings=[f"page_extraction_error: {exc}"],
+                    )
+                )
+                continue
+            finally:
+                page.close()
+
+            text_chars, effective_chars = _compute_effective_chars(text)
+            classification, has_text_layer, needs_ocr = _classify_page(
+                text_chars=text_chars,
+                effective_chars=effective_chars,
+                has_images=has_images,
+                image_coverage=None,
+            )
+            pages.append(
+                PageProfile(
+                    page_number=page_number,
+                    classification=classification,
+                    text_chars=text_chars,
+                    effective_chars=effective_chars,
+                    has_text_layer=has_text_layer,
+                    has_images=has_images,
+                    image_coverage=None,
+                    needs_ocr=needs_ocr,
+                    warnings=[],
+                )
+            )
+    finally:
+        document.close()
+    return pages
+
+
 def _analyze_fallback(path: Path) -> list[PageProfile]:
     """Safe zero-dependency fallback when neither pypdf nor PyMuPDF is installed."""
     try:
@@ -264,8 +351,9 @@ def analyze_pdf_pages(path: Path) -> list[PageProfile]:
     """Analyze every page of a PDF locally and return 1-based PageProfile entries.
 
     Returns an empty list for missing, empty, or unreadable/corrupted PDFs.
-    Prefers pypdf, then PyMuPDF (fitz), and falls back to a safe stub analyzer
-    when neither library is installed.
+    Prefers pypdf, then PyMuPDF (fitz), then pypdfium2 (already shipped with the
+    office-ocr release), and falls back to a safe stub analyzer when none of
+    those libraries is installed.
     """
     path = Path(path)
     if not _has_valid_pdf_header(path):
@@ -297,7 +385,20 @@ def analyze_pdf_pages(path: Path) -> list[PageProfile]:
         except Exception:
             pass
 
-    if not pypdf_available and not fitz_available:
+    try:
+        import pypdfium2  # noqa: F401
+    except ImportError:
+        pypdfium2_available = False
+    else:
+        pypdfium2_available = True
+
+    if pypdfium2_available:
+        try:
+            return _analyze_with_pypdfium2(path)
+        except Exception:
+            pass
+
+    if not pypdf_available and not fitz_available and not pypdfium2_available:
         return _analyze_fallback(path)
 
     return []

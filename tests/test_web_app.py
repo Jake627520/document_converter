@@ -128,6 +128,41 @@ class WebAppTests(TestCase):
         for locale, words in (("en", "tables"), ("zh-TW", "表格"), ("zh-CN", "表格")):
             self.assertIn(words, web_app.TRANSLATIONS[locale]["note_model_free"])
 
+    @mock.patch.object(web_app, "convert_one")
+    def test_conversion_warnings_are_returned_and_kept_out_of_html(self, convert):
+        def fake_convert(path, engine_name, image_mode):
+            return ConversionResult(
+                source=Path(path),
+                engine="docling-native",
+                markdown="page one",
+                warnings=['Page 2 needs OCR and was not covered; the conversion is incomplete.', '<script>alert(1)</script>'],
+            )
+        convert.side_effect = fake_convert
+        response = self.client.post(
+            "/convert",
+            data={"target": "md"},
+            files={"files": ("notes.md", b"page one", "text/markdown")},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"page one")
+        self.assertEqual(response.headers.get("x-conversion-notes"), "model-free")
+        decoded = web_app.decode_warnings_header(response.headers.get("x-conversion-warnings"))
+        self.assertIn("Page 2 needs OCR and was not covered; the conversion is incomplete.", decoded)
+        self.assertIn("<script>alert(1)</script>", decoded)
+        self.assertTrue(response.headers["x-conversion-warnings"].startswith("UTF-8''"))
+        self.assertNotIn("<script>", response.headers["x-conversion-warnings"])
+
+        page = self.client.get("/").text
+        self.assertIn("x-conversion-warnings", page)
+        self.assertIn("decodeWarnings", page)
+        self.assertIn("li.textContent=item", page)
+        self.assertIn("warnings_heading", page)
+        self.assertNotIn("warningsBox.innerHTML", page)
+        for locale, heading in (("en", "Conversion warnings"), ("zh-TW", "轉換警告"), ("zh-CN", "转换警告")):
+            self.assertEqual(web_app.TRANSLATIONS[locale]["warnings_heading"], heading)
+        self.assertIn("Content-Security-Policy", response.headers)
+        self.assertEqual(response.headers["x-content-type-options"], "nosniff")
+
     @mock.patch.object(web_app, "convert_one", side_effect=RuntimeError("conversion failed"))
     def test_failure_returns_error_and_cleans_temp_upload(self, _convert):
         created = []
@@ -392,7 +427,15 @@ class OfficeOcrReleaseTests(TestCase):
         page = self.client.get("/").text
         self.assertIn('accept=".pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg,.webp,.md,.markdown,.txt"', page)
         # All three languages, since the page switches between them itself.
-        for words in ("macOS 內建的文字辨識", "macOS 自带的文字识别", "OCR built into macOS", "不支援舊版 .doc"):
+        for words in (
+            "macOS 內建的文字辨識",
+            "macOS 自带的文字识别",
+            "OCR built into macOS",
+            "不支援舊版 .doc",
+            "無法辨識的掃描頁會列出頁碼",
+            "无法识别的扫描页会列出页码",
+            "listed by page number",
+        ):
             self.assertIn(words, page)
         self.assertNotIn("EPUB", page)
 
@@ -424,6 +467,29 @@ class OfficeOcrReleaseTests(TestCase):
         self.assertIn("readable text stream", response.text)
         self.assertEqual(response.headers["x-conversion-notes"], "model-free")
         ocr.assert_not_called()
+
+    @unittest.skipUnless(_native_pdf_available(), "install docling-slim to convert PDFs")
+    def test_a_mixed_pdf_ocrs_scanned_pages_instead_of_dropping_them(self):
+        from test_page_analyzer import _write_mixed_multipage_pdf
+
+        sample = _write_mixed_multipage_pdf(self.tmp / "mixed.pdf", ["text", "scanned"]).read_bytes()
+
+        def fake_ocr(path, mode):
+            page = "2" if Path(path).stem.startswith("page_") else "scan"
+            text = f"ocr page {page}"
+            return ConversionResult(source=path, engine="apple-vision", markdown=text + "\n", text=text + "\n")
+
+        with mock.patch(
+            "document_converter.engines.apple_vision_engine.AppleVisionOcrEngine.convert",
+            side_effect=fake_ocr,
+        ) as ocr:
+            response = self.post("mixed.pdf", sample)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("digital text page", response.text)
+        self.assertIn("ocr page 2", response.text)
+        self.assertLess(response.text.index("digital text page"), response.text.index("ocr page 2"))
+        self.assertIn("ocr", response.headers.get("x-conversion-notes", ""))
+        ocr.assert_called()
 
     @unittest.skipUnless(_native_pdf_available(), "install docling-slim to convert PDFs")
     def test_a_scanned_pdf_falls_through_to_macos_ocr(self):

@@ -11,6 +11,7 @@ from .engines.command_engine import MarkerEngine, MinerUEngine
 from .engines.text_direct_engine import TextDirectEngine
 from .models import ConversionResult, ImageMode, no_text_recovered_message
 from .detector import inspect_pdf, PdfProfile
+from .pdf.hybrid_coverage import fill_uncovered_pdf_pages
 from .pdf.ocr_recovery import (
     DEFAULT_MAX_OCR_FALLBACK_ATTEMPTS,
     DEFAULT_MAX_OCR_RETRIES,
@@ -290,12 +291,38 @@ def recover_failed_pdf_via_pages(
     return result
 
 
+def _ocr_engines_for_coverage(path: Path) -> list:
+    engines = [
+        DoclingEngine(),
+        MinerUEngine(),
+        MarkerEngine(),
+        AppleVisionOcrEngine(),
+    ]
+    available = []
+    for engine in engines:
+        try:
+            if engine.can_handle(path):
+                available.append(engine)
+        except Exception:
+            continue
+    return available
+
+
 def convert_one(path: Path, engine_name: str, image_mode: ImageMode) -> ConversionResult:
     if not path.exists():
         raise FileNotFoundError(f"Input file not found: {path}")
 
     try:
-        return _convert_with_engines(path, engine_name, image_mode)
+        result = _convert_with_engines(path, engine_name, image_mode)
+        if path.suffix.lower() == ".pdf":
+            native_engine = DoclingNativePdfEngine() if result.engine == "docling-native" else None
+            return fill_uncovered_pdf_pages(
+                path,
+                result,
+                ocr_engines=_ocr_engines_for_coverage(path),
+                native_engine=native_engine,
+            )
+        return result
     except EngineError as exc:
         # Successful whole-document conversion already returned. Page recovery
         # runs only after every selected engine failed, and only for PDFs.
