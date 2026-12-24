@@ -1,8 +1,8 @@
 """PDF analysis, routing, and merging utilities.
 
 Submodules are loaded on attribute access so importing layout helpers (used by
-text-layer PDF conversion) does not pull in page_analyzer, which depends on
-document_converter.detector and is excluded from the office-ocr release.
+text-layer PDF conversion) does not pull in page_analyzer until a caller asks
+for per-page analysis.
 """
 
 from __future__ import annotations

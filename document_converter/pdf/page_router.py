@@ -97,8 +97,31 @@ def _extract_native_page(path: Path, page_number: int) -> PageExtraction:
             text = (doc[page_number - 1].get_text() or "").strip()
             return PageExtraction(text=text, markdown=text, engine="pymupdf")
 
+    try:
+        import pypdfium2
+    except ImportError:
+        pypdfium2 = None
+
+    if pypdfium2 is not None:
+        document = pypdfium2.PdfDocument(str(path))
+        try:
+            if page_number < 1 or page_number > len(document):
+                raise IndexError(f"Page {page_number} out of range (1..{len(document)})")
+            page = document[page_number - 1]
+            try:
+                textpage = page.get_textpage()
+                try:
+                    text = (textpage.get_text_bounded() or "").strip()
+                finally:
+                    textpage.close()
+            finally:
+                page.close()
+            return PageExtraction(text=text, markdown=text, engine="pypdfium2")
+        finally:
+            document.close()
+
     raise RuntimeError(
-        "No local native PDF text extractor available; install pypdf or pymupdf."
+        "No local native PDF text extractor available; install pypdf, pymupdf, or pypdfium2."
     )
 
 
@@ -136,8 +159,28 @@ def _write_single_page_pdf(source: Path, page_number: int, destination: Path) ->
                 out_doc.close()
         return
 
+    try:
+        import pypdfium2
+    except ImportError:
+        pypdfium2 = None
+
+    if pypdfium2 is not None:
+        source_doc = pypdfium2.PdfDocument(str(source))
+        try:
+            if page_number < 1 or page_number > len(source_doc):
+                raise IndexError(f"Page {page_number} out of range (1..{len(source_doc)})")
+            destination_doc = pypdfium2.PdfDocument.new()
+            try:
+                destination_doc.import_pages(source_doc, pages=[page_number - 1])
+                destination_doc.save(str(destination))
+            finally:
+                destination_doc.close()
+        finally:
+            source_doc.close()
+        return
+
     raise RuntimeError(
-        "Cannot isolate single PDF page for OCR; install pypdf or pymupdf."
+        "Cannot isolate single PDF page for OCR; install pypdf, pymupdf, or pypdfium2."
     )
 
 

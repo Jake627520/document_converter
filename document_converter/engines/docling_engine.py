@@ -26,17 +26,62 @@ def unescape_markdown(md: str) -> str:
     """Undo one level of the HTML escaping Docling's Markdown serializer adds."""
     return _ENTITY.sub(lambda match: _ENTITIES[match.group(0)], md or "")
 
+def _cpu_pipeline_options():
+    """Build PDF/image pipeline options that stay on CPU with RapidOCR ONNX.
+
+    Docling's default accelerator is ``auto``, which selects Apple MPS on
+    Apple Silicon. Layout and TableFormer on MPS have produced spurious
+    pictures and tables for digital PDFs that convert cleanly on CPU.
+    RapidOCR's ONNX backend is preferred when onnxruntime is installed so
+    OCR does not fall back to the Torch checkpoints that PyTorch 2.16
+    refuses to load.
+    """
+    from docling.datamodel.accelerator_options import AcceleratorOptions
+    from docling.datamodel.pipeline_options import PdfPipelineOptions
+
+    options = PdfPipelineOptions(
+        accelerator_options=AcceleratorOptions(device="cpu"),
+    )
+    try:
+        import onnxruntime  # noqa: F401
+        from docling.datamodel.pipeline_options import RapidOcrOptions
+
+        options.ocr_options = RapidOcrOptions(backend="onnxruntime")
+    except Exception:
+        pass
+    return options
+
+
+def _document_converter():
+    """Create a DocumentConverter, pinning CPU/ONNX when Docling options exist."""
+    from docling.document_converter import DocumentConverter
+
+    try:
+        from docling.datamodel.base_models import InputFormat
+        from docling.document_converter import ImageFormatOption, PdfFormatOption
+
+        pipeline_options = _cpu_pipeline_options()
+        return DocumentConverter(
+            format_options={
+                InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
+                InputFormat.IMAGE: ImageFormatOption(pipeline_options=pipeline_options),
+            }
+        )
+    except Exception:
+        return DocumentConverter()
+
+
 class DoclingEngine(Engine):
     name = "docling"
 
     def convert(self, path: Path, image_mode: ImageMode) -> ConversionResult:
         try:
-            from docling.document_converter import DocumentConverter
+            from docling.document_converter import DocumentConverter  # noqa: F401
         except Exception as e:
             raise EngineError(f"Docling is not installed: {e}") from e
 
         try:
-            converter = DocumentConverter()
+            converter = _document_converter()
             with upright_input(path) as source_path:
                 result = converter.convert(str(source_path))
             return build_result(result.document, path, self.name, image_mode)

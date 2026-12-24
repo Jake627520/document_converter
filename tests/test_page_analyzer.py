@@ -143,6 +143,34 @@ class TestPageAnalyzer(unittest.TestCase):
             self.assertEqual(doc_profile.page_count, 14)
             self.assertEqual(doc_profile.classification, "text_based")
 
+    def test_pypdfium2_analyzer_classifies_mixed_pages_when_pypdf_is_absent(self):
+        try:
+            import pypdfium2  # noqa: F401
+        except ImportError:
+            self.skipTest("pypdfium2 is not installed")
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            pdf_path = _write_mixed_multipage_pdf(Path(tmp_dir) / "mixed.pdf", ["text", "scanned"])
+            with mock.patch.dict("sys.modules", {"pypdf": None, "fitz": None}):
+                with mock.patch(
+                    "document_converter.pdf.page_analyzer._analyze_with_pypdf",
+                    side_effect=AssertionError("pypdf should not be used"),
+                ):
+                    # Force the pypdfium2 path by making pypdf import fail.
+                    import document_converter.pdf.page_analyzer as analyzer
+
+                    original_import = __import__
+
+                    def fake_import(name, *args, **kwargs):
+                        if name in {"pypdf", "fitz"}:
+                            raise ImportError(name)
+                        return original_import(name, *args, **kwargs)
+
+                    with mock.patch("builtins.__import__", side_effect=fake_import):
+                        pages = analyzer.analyze_pdf_pages(pdf_path)
+            self.assertEqual(len(pages), 2)
+            self.assertEqual(pages[0].classification, "text_based")
+            self.assertTrue(pages[1].needs_ocr)
+
     def test_text_page(self):
         with tempfile.TemporaryDirectory() as tmp_dir:
             pdf_path = write_text_pdf(Path(tmp_dir) / "text.pdf")
@@ -232,7 +260,7 @@ class TestPageAnalyzer(unittest.TestCase):
             real_import = builtins.__import__
 
             def fake_import(name, *args, **kwargs):
-                if name in ("pypdf", "fitz"):
+                if name in ("pypdf", "fitz", "pypdfium2"):
                     raise ImportError(f"Simulated missing {name}")
                 return real_import(name, *args, **kwargs)
 

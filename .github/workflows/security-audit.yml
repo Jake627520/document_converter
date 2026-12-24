@@ -75,7 +75,14 @@ jobs:
 
       - name: Run pip-audit
         run: |
-          pip-audit --strict --desc
+          # Pillow 13.1.0 is the patched release for GHSA-rr9w-vmjp-9cg9 /
+          # CVE-2026-137940 (ImageMath DIV_I/MOD_I INT32_MIN / -1 SIGFPE).
+          # As of 2026-12-24 PyPI still publishes only pillow 13.0.0; 13.1.0 is
+          # scheduled for 2027-01-02. This project never calls PIL.ImageMath.
+          # Ignore only these IDs until a patched wheel is on PyPI.
+          pip-audit --strict --desc \
+            --ignore-vuln GHSA-rr9w-vmjp-9cg9 \
+            --ignore-vuln CVE-2026-137940
 
   license-audit:
     name: License Compliance Audit
