@@ -297,6 +297,7 @@ class McpServerTests(unittest.TestCase):
                     },
                 }
             )
+            self.assertFalse(converted["result"].get("isError"), converted)
             payload = converted["result"]["structuredContent"]
             self.assertIn("Hello MCP", payload["markdown"])
             self.assertTrue(payload["markdown"].startswith("---\n"))
@@ -330,6 +331,34 @@ class McpServerTests(unittest.TestCase):
         )
         self.assertTrue(response["result"]["isError"])
         self.assertIn("local", response["result"]["structuredContent"]["error"].lower())
+
+    def test_windows_drive_paths_are_not_rejected_as_uris(self):
+        from document_converter.mcp_server import resolve_local_path
+
+        for raw in (r"C:\Users\alice\notes.md", "D:/docs/notes.md"):
+            with self.subTest(path=raw):
+                try:
+                    resolve_local_path(raw)
+                except ValueError as exc:
+                    self.fail(f"Windows drive path was rejected as a URI: {raw!r}: {exc}")
+                except FileNotFoundError:
+                    # The scheme check passed; the path is simply absent on this host.
+                    pass
+
+    def test_real_uri_schemes_are_rejected(self):
+        from document_converter.mcp_server import resolve_local_path
+
+        for raw in (
+            "https://example.com/a.pdf",
+            "http://example.com/a.pdf",
+            "file:///tmp/a.pdf",
+            "ftp://example.com/a.pdf",
+            "mailto:user@example.com",
+            "data:text/plain,hello",
+        ):
+            with self.subTest(path=raw):
+                with self.assertRaisesRegex(ValueError, "URI schemes|local filesystem"):
+                    resolve_local_path(raw)
 
     def test_stdio_framing_roundtrip(self):
         from document_converter.mcp_server import serve

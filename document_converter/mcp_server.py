@@ -8,10 +8,16 @@ conversion pipeline and resource bounds.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
+
+# Windows drive paths such as C:\docs\a.md or D:/docs/a.md parse with a
+# single-letter URI scheme. Real schemes are longer than one character, and
+# any "://" prefix is treated as a URI rather than a local path.
+_WINDOWS_DRIVE_PATH = re.compile(r"^[A-Za-z]:")
 
 from document_converter import __version__
 from document_converter.conversion_control import conversion_scope
@@ -69,12 +75,22 @@ TOOLS = [
 ]
 
 
+def _looks_like_uri(text: str) -> bool:
+    if "://" in text:
+        return True
+    scheme = urlsplit(text).scheme or ""
+    if not scheme:
+        return False
+    if len(scheme) == 1 and _WINDOWS_DRIVE_PATH.match(text):
+        return False
+    return True
+
+
 def resolve_local_path(raw: str) -> Path:
     text = str(raw or "").strip()
     if not text:
         raise ValueError("path is required")
-    parsed = urlsplit(text)
-    if parsed.scheme:
+    if _looks_like_uri(text):
         raise ValueError("remote URLs and URI schemes are not allowed; pass a local filesystem path")
     if text.startswith("//"):
         raise ValueError("network paths are not allowed")
