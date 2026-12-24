@@ -91,7 +91,8 @@ def _has_valid_pdf_header(path: Path) -> bool:
     if not path.is_file():
         return False
     try:
-        head = path.read_bytes()[:1024]
+        with path.open("rb") as handle:
+            head = handle.read(1024)
     except Exception:
         return False
     return len(head) > 0 and b"%PDF-" in head
@@ -320,11 +321,41 @@ def _analyze_with_pypdfium2(path: Path) -> list[PageProfile]:
 
 def _analyze_fallback(path: Path) -> list[PageProfile]:
     """Safe zero-dependency fallback when neither pypdf nor PyMuPDF is installed."""
+    handle = None
+    mapped = None
     try:
-        data = path.read_bytes()
+        import mmap
+
+        handle = path.open("rb")
+        mapped = mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ)
+        data = mapped
     except Exception:
+        if mapped is not None:
+            try:
+                mapped.close()
+            except Exception:
+                pass
+        if handle is not None:
+            try:
+                handle.close()
+            except Exception:
+                pass
         return []
 
+    try:
+        return _analyze_fallback_data(data)
+    finally:
+        try:
+            mapped.close()
+        except Exception:
+            pass
+        try:
+            handle.close()
+        except Exception:
+            pass
+
+
+def _analyze_fallback_data(data) -> list[PageProfile]:
     page_matches = len(re.findall(rb"/Type\s*/Page\b", data))
     if page_matches == 0 and b"/Catalog" not in data and b"/Pages" not in data and b"/Root" not in data:
         return []

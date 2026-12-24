@@ -56,9 +56,12 @@ files. This one rule paid for itself repeatedly:
 
 | Input | Order |
 | --- | --- |
-| `.md` `.txt` | read directly — no engine |
+| `.md` `.txt` | `text_direct` — read directly, no model |
 | PDF with a text layer | docling → marker → mineru → **docling-native** |
-| Scanned PDF | docling → mineru → marker → **docling-native** |
+| Scanned PDF | docling → mineru → marker → **apple-vision** → **docling-native** |
+| Mixed PDF (text pages and scanned pages) | whole-document engine, then per-page OCR for pages that still need it |
+| `.docx` `.pptx` `.xlsx` | docling → **docling-office** |
+| Images | docling → marker → mineru → **apple-vision** |
 
 The model-free reader is always last. It never fails to load, because it needs
 nothing downloaded — so on a machine with no PyTorch, every model-based engine

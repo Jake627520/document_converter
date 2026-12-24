@@ -38,11 +38,11 @@ PDF inspection MUST prefer available local PDF libraries and fall back to the bu
 - **THEN** the built-in analyzer decodes text and CJK mappings, reporting its text layer and classifying it consistently with library analyzers
 
 ### Requirement: Analyze every PDF page individually
-The page-level analyzer MUST inspect every page of a PDF (not only the first sampled pages) and return 1-based `PageProfile` entries with `text_based`, `scanned`, `hybrid`, `blank`, or `unknown` classification, CJK-aware effective character counts, image presence, optional image coverage, an `needs_ocr` recommendation, and per-page warnings, while keeping document-level `inspect_pdf()` behavior unchanged.
+The page-level analyzer MUST inspect every page of a PDF (not only the first sampled pages) and return 1-based `PageProfile` entries with `text_based`, `scanned`, `hybrid`, `blank`, or `unknown` classification, CJK-aware effective character counts, image presence, optional image coverage, an `needs_ocr` recommendation, and per-page warnings. Document-level `inspect_pdf()` MUST use that full per-page analysis when a PDF library is available.
 
 #### Scenario: Long PDF with text pages followed by scanned pages
 - **WHEN** a PDF has 10 or more digital text pages followed by scanned image-only pages
-- **THEN** the page-level analyzer reports all pages with 1-based page numbers, classifies the later pages as `scanned` with `needs_ocr=True`, and leaves `inspect_pdf()` unchanged
+- **THEN** the page-level analyzer reports all pages with 1-based page numbers, classifies the later pages as `scanned` with `needs_ocr=True`, and `inspect_pdf()` classifies the document as `hybrid`
 
 #### Scenario: Blank page is distinct from unknown and scanned
 - **WHEN** a page contains no extractable text and no images

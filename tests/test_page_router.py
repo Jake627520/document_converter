@@ -125,10 +125,10 @@ class TestPageRouter(unittest.TestCase):
                     engine="fake-ocr",
                 )
 
-            # Document-level inspect_pdf() still reports text_based (unchanged).
+            # Document-level inspect_pdf() now sees the later scanned pages.
             doc_profile = inspect_pdf(pdf_path)
             self.assertIsInstance(doc_profile, PdfProfile)
-            self.assertEqual(doc_profile.classification, "text_based")
+            self.assertEqual(doc_profile.classification, "hybrid")
 
             results = route_pdf_pages(pdf_path, ocr_handler=fake_ocr)
 

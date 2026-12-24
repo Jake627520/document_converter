@@ -173,8 +173,11 @@ class AppleVisionOcrEngine(Engine):
         objc, Vision = _vision()
         try:
             found = []
+            from ..conversion_control import check_cancelled
+
             with contextlib.closing(page_images(path)) as images:
                 for image in images:
+                    check_cancelled(self.name)
                     found.extend(paragraphs(recognize(image, objc, Vision)))
         except EngineError:
             raise

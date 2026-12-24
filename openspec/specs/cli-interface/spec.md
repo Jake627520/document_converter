@@ -12,12 +12,13 @@ The CLI MUST accept a file or directory and support Markdown, HTML, JSON, and pl
 
 #### Scenario: Inspect PDF text layers
 - **WHEN** the user invokes `document-converter inspect` with a file or directory
-- **THEN** the CLI reports PDF page, text-layer, and classification information for PDF inputs, showing a basename for a file source and root-relative paths for directory sources
+- **THEN** the CLI reports PDF page, text-layer, and classification information for PDF inputs, showing a basename for a file source and root-relative paths for directory sources. Inspection MUST analyze every page, not only a 10-page sample, so scanned pages later in a mixed file change the classification.
 
 ### Requirement: Select an engine and cleaning behavior
-The convert command MUST accept `auto`, `docling`, `docling-native`, `marker` and
-`mineru` as engine names and reject any other value. With `--clean`, bare numeric
-lines MUST be preserved unless `--strip-page-numbers` is also given.
+The convert command MUST accept `auto`, `text_direct`, `docling`, `docling-native`,
+`docling-office`, `apple-vision`, `marker` and `mineru` as engine names and reject
+any other value. With `--clean`, bare numeric lines MUST be preserved unless
+`--strip-page-numbers` is also given.
 
 #### Scenario: Unknown engine name
 - **WHEN** the user passes an engine name outside the supported set
@@ -71,3 +72,17 @@ The `convert` command MUST default `--parallel` to 1, accept values from 1 throu
 #### Scenario: Parallel option is out of range
 - **WHEN** the user provides a value below 1 or above 4
 - **THEN** the command reports a parameter error before processing inputs
+
+### Requirement: Report page coverage without an accuracy percentage
+The convert command MUST print a coverage summary with separate metrics for total pages, pages with text or OCR coverage, OCR pages, and empty or uncovered pages. It MUST NOT invent a single accuracy percentage. `--report json` MUST emit the same structured metrics.
+
+#### Scenario: Successful conversion prints coverage
+- **WHEN** a file converts successfully
+- **THEN** the CLI prints a coverage line naming those separate metrics
+
+### Requirement: Bound local conversion resources
+The convert and inspect commands MUST accept `--max-pages` and `--max-file-size-mb`. Defaults MUST allow ordinary local documents. `0` MUST disable a bound. Convert MUST also accept `--timeout` for in-process engines.
+
+#### Scenario: A PDF exceeds the page bound
+- **WHEN** inspect or convert is given a PDF with more pages than `--max-pages`
+- **THEN** that file is refused with an error that names the limit

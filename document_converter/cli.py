@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import sys
 import typer
 from rich.console import Console
@@ -6,6 +7,14 @@ from rich.table import Table
 from .pipeline import discover_inputs, process_batch, DEFAULT_PARALLEL, MAX_WORKER_LIMIT
 from .detector import inspect_pdf
 from .watcher import watch_directory, validate_watch_paths, validate_watch_interval
+from .coverage import format_coverage_lines
+from .limits import (
+    DEFAULT_MAX_FILE_SIZE_MB,
+    DEFAULT_MAX_PAGES,
+    ResourceLimitError,
+    check_input_bounds,
+    default_engine_timeout_seconds,
+)
 
 app = typer.Typer(add_completion=False, no_args_is_help=True)
 console = Console()
@@ -37,6 +46,26 @@ def convert(
     ),
     watch: bool = typer.Option(False, "--watch", help="Watch a directory for new or changed files"),
     watch_interval: float = typer.Option(1.0, "--watch-interval", help="Finite polling interval in seconds when --watch is enabled"),
+    timeout: float = typer.Option(
+        None,
+        "--timeout",
+        help="Seconds before an in-process engine conversion fails (default 300; 0 disables). Also DOCUMENT_CONVERTER_TIMEOUT.",
+    ),
+    max_pages: int = typer.Option(
+        DEFAULT_MAX_PAGES,
+        "--max-pages",
+        help=f"Refuse PDFs with more pages than this (default {DEFAULT_MAX_PAGES}; 0 disables).",
+    ),
+    max_file_size_mb: float = typer.Option(
+        DEFAULT_MAX_FILE_SIZE_MB,
+        "--max-file-size-mb",
+        help=f"Refuse inputs larger than this many MiB (default {DEFAULT_MAX_FILE_SIZE_MB:g}; 0 disables).",
+    ),
+    report: str = typer.Option(
+        "text",
+        "--report",
+        help="text (default summary lines) or json (structured coverage report, no accuracy percentage).",
+    ),
 ):
     """Convert local documents to Markdown/HTML/JSON/text."""
     valid = {"md", "html", "json", "txt"}
@@ -49,6 +78,16 @@ def convert(
         )
     if images not in {"none", "referenced", "embedded"}:
         raise typer.BadParameter("images must be none, referenced, or embedded")
+    if report not in {"text", "json"}:
+        raise typer.BadParameter("--report must be text or json")
+    if timeout is None:
+        timeout = default_engine_timeout_seconds()
+    if timeout < 0:
+        raise typer.BadParameter("--timeout cannot be negative")
+    if max_pages < 0:
+        raise typer.BadParameter("--max-pages cannot be negative")
+    if max_file_size_mb < 0:
+        raise typer.BadParameter("--max-file-size-mb cannot be negative")
     if parallel < 1:
         raise typer.BadParameter("--parallel must be at least 1")
     if parallel > MAX_WORKER_LIMIT:
@@ -81,6 +120,9 @@ def convert(
                 preserve_layout=preserve_layout,
                 parallel=parallel,
                 strip_bare_numbers=strip_page_numbers,
+                timeout_seconds=timeout,
+                max_pages=max_pages,
+                max_file_size_mb=max_file_size_mb,
                 on_results=report_watch_results,
             )
         except KeyboardInterrupt:
@@ -99,11 +141,16 @@ def convert(
         parallel=parallel,
         source_root=source,
         strip_bare_numbers=strip_page_numbers,
+        timeout_seconds=timeout,
+        max_pages=max_pages,
+        max_file_size_mb=max_file_size_mb,
     )
 
     table = Table("Source", "Engine", "Type", "Outputs", "Status")
+    json_reports = []
     for item in batch_results:
         path = item["path"]
+        summary = (item.get("metadata") or {}).get("coverage_summary")
         if item["success"]:
             profile = item.get("metadata", {}).get("pdf_profile")
             doc_type = profile.classification if profile else path.suffix.lower()
@@ -113,18 +160,39 @@ def convert(
             table.add_row(str(path), item.get("engine", "-"), doc_type, ", ".join(to), status)
             for warning in item.get("warnings", []):
                 console.print(f"[yellow]warning:[/yellow] {path}: {warning}")
+            if summary and report == "text":
+                for line in format_coverage_lines(summary):
+                    console.print(line)
         else:
             table.add_row(str(path), "-", path.suffix.lower(), ", ".join(to), f"FAILED: {item.get('error')}")
+        if summary:
+            json_reports.append(summary)
 
     console.print(table)
+    if report == "json":
+        console.print(json.dumps({"files": json_reports}, ensure_ascii=False, indent=2), markup=False)
     if any(not item["success"] for item in batch_results):
         raise typer.Exit(code=1)
 
 @app.command("inspect")
 def inspect_cmd(
     source: Path = typer.Argument(..., exists=True, readable=True),
+    max_pages: int = typer.Option(
+        DEFAULT_MAX_PAGES,
+        "--max-pages",
+        help=f"Refuse PDFs with more pages than this (default {DEFAULT_MAX_PAGES}; 0 disables).",
+    ),
+    max_file_size_mb: float = typer.Option(
+        DEFAULT_MAX_FILE_SIZE_MB,
+        "--max-file-size-mb",
+        help=f"Refuse inputs larger than this many MiB (default {DEFAULT_MAX_FILE_SIZE_MB:g}; 0 disables).",
+    ),
 ):
     """Inspect whether a PDF has text layers or is scanned/image-based."""
+    if max_pages < 0:
+        raise typer.BadParameter("--max-pages cannot be negative")
+    if max_file_size_mb < 0:
+        raise typer.BadParameter("--max-file-size-mb cannot be negative")
     inputs = discover_inputs(source)
     table = Table()
     table.add_column("File", overflow="fold")
@@ -138,6 +206,7 @@ def inspect_cmd(
         display_path = path.relative_to(source_root).as_posix() if source.is_dir() else path.name
         if path.suffix.lower() == ".pdf":
             try:
+                check_input_bounds(path, max_pages=max_pages, max_file_size_mb=max_file_size_mb)
                 prof = inspect_pdf(path)
                 table.add_row(
                     display_path,
@@ -147,6 +216,8 @@ def inspect_cmd(
                     prof.classification,
                     prof.details.get("analyzer", "default"),
                 )
+            except ResourceLimitError as e:
+                table.add_row(display_path, "-", "-", "-", f"ERROR: {e}", "-")
             except Exception as e:
                 table.add_row(display_path, "-", "-", "-", f"ERROR: {e}", "-")
         else:
@@ -194,7 +265,14 @@ def web(
         import uvicorn
     except ImportError as exc:
         raise typer.BadParameter('Install the web extra first: pip install -e ".[web]"') from exc
-    uvicorn.run("document_converter.web_app:app", host="127.0.0.1", port=port, reload=False, access_log=False)
+    from . import web_app
+
+    config = uvicorn.Config(
+        web_app.app, host="127.0.0.1", port=port, reload=False, access_log=False
+    )
+    server = uvicorn.Server(config)
+    web_app.set_shutdown_callback(lambda: setattr(server, "should_exit", True))
+    server.run()
 
 def _importable(name: str) -> bool:
     try:

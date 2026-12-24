@@ -3,6 +3,7 @@ import re
 from pathlib import Path, PurePath
 from .base import Engine, EngineError
 from .orientation import upright_input
+from ..formats import SUPPORTED
 from ..models import ConversionResult, ImageMode
 from ..writer import markdown_to_text
 
@@ -74,7 +75,12 @@ def _document_converter():
 class DoclingEngine(Engine):
     name = "docling"
 
+    def can_handle(self, path: Path) -> bool:
+        return path.suffix.lower() in SUPPORTED
+
     def convert(self, path: Path, image_mode: ImageMode) -> ConversionResult:
+        if not self.can_handle(path):
+            raise EngineError(f"docling cannot handle {path.suffix or 'unknown'}")
         try:
             from docling.document_converter import DocumentConverter  # noqa: F401
         except Exception as e:

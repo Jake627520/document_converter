@@ -121,6 +121,7 @@ def main(argv: list[str] | None = None):
         print(url, flush=True)
     config = uvicorn.Config(web_app.app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="none", lifespan="off", log_config=None, access_log=False)
     server = uvicorn.Server(config)
+    web_app.set_shutdown_callback(lambda: setattr(server, "should_exit", True))
     if not args.no_browser:
         def open_when_ready():
             # Only opens after the server has completed startup.

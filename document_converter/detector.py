@@ -40,13 +40,23 @@ def _is_cjk(char: str) -> bool:
     )
 
 
-def inspect_pdf(path: Path, max_sample_pages: int = 10) -> PdfProfile:
+def _read_pdf_head(path: Path, size: int = 1024) -> bytes:
+    with path.open("rb") as handle:
+        return handle.read(size)
+
+
+def inspect_pdf(path: Path, max_sample_pages: int | None = None) -> PdfProfile:
     """
     Inspect a PDF file to detect whether it is text-based (has digital text layer)
     or scanned (image-based without extractable text).
-    Gracefully uses pypdf/pymupdf if installed, and falls back to a robust built-in
-    stream analyzer without requiring external dependencies.
+
+    By default every page is analyzed so scanned pages later in a mixed file
+    are not missed. ``max_sample_pages`` remains accepted for compatibility;
+    a positive value still inspects the whole document because later pages
+    change the classification. Gracefully uses pypdf/pymupdf if installed,
+    and falls back to a built-in stream analyzer.
     """
+    del max_sample_pages  # Full-document inspection; sampling hid later scans.
     if not path.is_file():
         return PdfProfile(
             path=path,
@@ -59,7 +69,7 @@ def inspect_pdf(path: Path, max_sample_pages: int = 10) -> PdfProfile:
         )
 
     try:
-        data_head = path.read_bytes()[:1024]
+        data_head = _read_pdf_head(path)
         if len(data_head) == 0:
             return PdfProfile(
                 path=path,
@@ -91,22 +101,72 @@ def inspect_pdf(path: Path, max_sample_pages: int = 10) -> PdfProfile:
             details={"analyzer": "none", "error": str(exc)},
         )
 
-    # 1. Try pypdf if available
-    try:
-        import pypdf
-        return _inspect_with_pypdf(path, max_sample_pages)
-    except Exception:
-        pass
+    profile = _inspect_from_pages(path)
+    if profile is not None:
+        return profile
 
-    # 2. Try fitz (PyMuPDF) if available
-    try:
-        import fitz
-        return _inspect_with_fitz(path, max_sample_pages)
-    except Exception:
-        pass
+    # Built-in zero-dependency stream analyzer
+    return _inspect_builtin(path, None)
 
-    # 3. Built-in zero-dependency stream analyzer
-    return _inspect_builtin(path, max_sample_pages)
+
+def _inspect_from_pages(path: Path) -> PdfProfile | None:
+    try:
+        from document_converter.pdf.page_analyzer import analyze_pdf_pages
+    except Exception:
+        return None
+    try:
+        pages = analyze_pdf_pages(path)
+    except Exception:
+        return None
+    if not pages:
+        return None
+    if all(
+        page.classification == "unknown"
+        and any("fallback_analyzer_limited" in warning for warning in page.warnings)
+        for page in pages
+    ):
+        return None
+
+    page_count = len(pages)
+    total_chars = sum(page.text_chars for page in pages)
+    has_images = any(page.has_images for page in pages)
+    text_pages = [page for page in pages if page.has_text_layer]
+    ocr_pages = [page.page_number for page in pages if page.needs_ocr]
+    scanned_pages = [page.page_number for page in pages if page.classification == "scanned"]
+    hybrid_pages = [page.page_number for page in pages if page.classification == "hybrid"]
+    unknown_pages = [page.page_number for page in pages if page.classification == "unknown"]
+
+    if hybrid_pages or (ocr_pages and text_pages):
+        has_text, is_scanned, classification = True, True, "hybrid"
+    elif ocr_pages and not text_pages:
+        has_text, is_scanned, classification = False, True, "scanned"
+    elif text_pages:
+        has_text, is_scanned, classification = True, False, "text_based"
+    elif unknown_pages and not has_images and total_chars == 0:
+        has_text, is_scanned, classification = False, False, "unknown"
+    else:
+        has_text, is_scanned, classification = _classify(
+            page_count, total_chars, has_images
+        )
+
+    analyzer = "per_page"
+    return PdfProfile(
+        path=path,
+        page_count=page_count,
+        total_chars=total_chars,
+        has_text_layer=has_text,
+        is_scanned=is_scanned,
+        classification=classification,
+        details={
+            "analyzer": analyzer,
+            "sampled_pages": page_count,
+            "ocr_pages": ocr_pages,
+            "scanned_pages": scanned_pages,
+            "page_classifications": {
+                page.page_number: page.classification for page in pages
+            },
+        },
+    )
 
 
 def _classify(
@@ -280,10 +340,43 @@ def _parse_cmap(stream_bytes: bytes) -> dict[str, str]:
     return cmap
 
 
-def _inspect_builtin(path: Path, max_pages: int) -> PdfProfile:
+def _builtin_pdf_view(path: Path):
+    """Return a readable view of the PDF without copying the whole file.
+
+    ``mmap`` keeps inspection bounded to the file mapping. Callers must close
+    the mapping. Empty files cannot be mapped and are handled by the caller.
+    """
+    import mmap
+
+    handle = path.open("rb")
     try:
-        data = path.read_bytes()
+        mapped = mmap.mmap(handle.fileno(), 0, access=mmap.ACCESS_READ)
+    except Exception:
+        handle.close()
+        raise
+    return handle, mapped
+
+
+def _inspect_builtin(path: Path, max_pages: int | None) -> PdfProfile:
+    del max_pages
+    handle = None
+    data = None
+    try:
+        size = path.stat().st_size
+        if size == 0:
+            return PdfProfile(
+                path=path,
+                page_count=0,
+                total_chars=0,
+                has_text_layer=False,
+                is_scanned=False,
+                classification="unknown",
+                details={"analyzer": "builtin_stream", "error": "empty_file"},
+            )
+        handle, data = _builtin_pdf_view(path)
     except Exception as exc:
+        if handle is not None:
+            handle.close()
         return PdfProfile(
             path=path,
             page_count=0,
@@ -294,16 +387,20 @@ def _inspect_builtin(path: Path, max_pages: int) -> PdfProfile:
             details={"analyzer": "builtin_stream", "error": str(exc)},
         )
 
-    if len(data) == 0:
-        return PdfProfile(
-            path=path,
-            page_count=0,
-            total_chars=0,
-            has_text_layer=False,
-            is_scanned=False,
-            classification="unknown",
-            details={"analyzer": "builtin_stream", "error": "empty_file"},
-        )
+    try:
+        return _inspect_builtin_data(path, data)
+    finally:
+        try:
+            data.close()
+        except Exception:
+            pass
+        try:
+            handle.close()
+        except Exception:
+            pass
+
+
+def _inspect_builtin_data(path: Path, data) -> PdfProfile:
 
     header_idx = data.find(b"%PDF-")
     if header_idx == -1 or header_idx > 1024:

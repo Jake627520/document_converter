@@ -54,9 +54,12 @@ flowchart LR
 
 | 输入 | 顺序 |
 | --- | --- |
-| `.md` `.txt` | 直接读取——不用引擎 |
+| `.md` `.txt` | `text_direct`——直接读取，不用模型 |
 | 有文字层的 PDF | docling → marker → mineru → **docling-native** |
-| 扫描 PDF | docling → mineru → marker → **docling-native** |
+| 扫描 PDF | docling → mineru → marker → **apple-vision** → **docling-native** |
+| 混合 PDF（文本页与扫描页） | 先整份转换，再对仍需 OCR 的页逐页识别 |
+| `.docx` `.pptx` `.xlsx` | docling → **docling-office** |
+| 图片 | docling → marker → mineru → **apple-vision** |
 
 免模型读取器永远排在最后。它不会加载失败，因为它什么都不用下载——所以在没有 PyTorch 的机器上，
 每个需要模型的引擎都会失败，转换却依然成功。

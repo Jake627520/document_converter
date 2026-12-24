@@ -107,8 +107,9 @@ Do not disable Gatekeeper to get around this.
    came from, Chinese file names included.
 4. Uploads are held in the system's temporary folder under generated names and
    removed after every conversion.
-5. Closing the browser does not stop the app. To quit it, open
-   **Activity Monitor**, find `Document Converter` and quit it.
+5. Closing the browser does not stop the app. Use **Quit local server** on the
+   page, or press Ctrl-C if you started it from a terminal. Activity Monitor
+   remains available if the page cannot be reached.
 
 You do not need Python, Node.js, Docker or VS Code to run the app.
 
@@ -357,7 +358,7 @@ adapters in `document_converter/engines/`; output serialization lives in
 `writer.py`.
 
 A successful conversion still runs as a whole document. The converter first
-classifies the PDF (`inspect` uses up to 10 sampled pages). For Docling PDF
+classifies the PDF (`inspect` analyzes every page). For Docling PDF
 output, layout refinement may restore multi-column reading order, keep a
 borderless table in row order, or restore heading levels from font size, when
 the digital text layer covers the converted text. If every selected engine
@@ -367,8 +368,9 @@ conversion that recovered no text is not retried page by page.
 
 Library helpers in `document_converter/pdf/` can analyze every page, route each
 page to native extraction, OCR, or skip, merge pages in page-number order, and
-return a rule-based quality report. The CLI does not print that report. How to
-read it, and what it does not mean, is in
+return a rule-based quality report. The CLI and workbench print a coverage
+summary with separate page metrics and never a single accuracy percentage.
+How to read the quality report, and what it does not mean, is in
 [OCR and PDF conversion quality](docs/ocr-quality.md).
 
 ### What it is built on
