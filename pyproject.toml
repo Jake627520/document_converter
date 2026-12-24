@@ -11,12 +11,15 @@ requires-python = ">=3.11,<3.15"
 dependencies = [
   "typer>=0.16,<1",
   "rich>=13.9,<15",
-  "pypdf>=6.21.4,<7",
+  "pypdf>=7.2.0,<8",
 ]
 
 [project.optional-dependencies]
 docling = [
-  "docling>=2.97,<3",
+  # rapidocr pulls RapidOCR's ONNX Runtime backend. A plain `docling` install
+  # leaves onnxruntime out, so auto OCR falls back to RapidOCR's torch engine,
+  # whose published .pth checkpoints fail under PyTorch 2.16 weights_only=True.
+  "docling[rapidocr]>=2.97,<3",
 ]
 # Word, PowerPoint and Excel through Docling's readers: no model, no PyTorch.
 office = [

@@ -11,6 +11,16 @@ from typer.testing import CliRunner
 
 from document_converter.cli import app
 
+# Typer/Rich colorizes help in GitHub Actions, which splits flags such as
+# `--to` across ANSI escapes (`-\x1b[0m\x1b[1;36m-to`). Disable color and
+# strip any remaining sequences so assertions stay deterministic.
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_CLI_ENV = {"NO_COLOR": "1", "TERM": "dumb", "FORCE_COLOR": "0"}
+
+
+def plain_cli_output(text: str) -> str:
+    return _ANSI_ESCAPE.sub("", text or "")
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "SKILL.md"
 COMMAND_RE = re.compile(r"^document-converter\s+(.+)$")
@@ -50,7 +60,7 @@ def skill_commands() -> list[str]:
 
 class SkillCliAlignmentTests(unittest.TestCase):
     def setUp(self):
-        self.runner = CliRunner()
+        self.runner = CliRunner(env=_CLI_ENV)
         self.commands = skill_commands()
 
     def test_skill_lists_cli_examples(self):
@@ -86,14 +96,16 @@ class SkillCliAlignmentTests(unittest.TestCase):
 
     def test_documented_convert_help_and_subcommands_exist(self):
         help_result = self.runner.invoke(app, ["--help"])
-        self.assertEqual(help_result.exit_code, 0, help_result.output)
+        help_output = plain_cli_output(help_result.output)
+        self.assertEqual(help_result.exit_code, 0, help_output)
         for name in REGISTERED:
-            self.assertIn(name, help_result.output)
+            self.assertIn(name, help_output)
         convert_help = self.runner.invoke(app, ["convert", "--help"])
-        self.assertEqual(convert_help.exit_code, 0, convert_help.output)
-        self.assertIn("--to", convert_help.output)
-        self.assertIn("Repeat", convert_help.output)
-        self.assertIn("--to.", convert_help.output)
+        convert_output = plain_cli_output(convert_help.output)
+        self.assertEqual(convert_help.exit_code, 0, convert_output)
+        self.assertIn("--to", convert_output)
+        self.assertIn("Repeat", convert_output)
+        self.assertIn("--to.", convert_output)
 
 
 if __name__ == "__main__":
