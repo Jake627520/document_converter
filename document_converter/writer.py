@@ -195,6 +195,9 @@ def write_result(
     image_mode: str = "none",
     strip_bare_numbers: bool = False,
     source_name: str | None = None,
+    frontmatter: bool = False,
+    obsidian: bool = False,
+    mode: str | None = None,
 ):
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = output_stem or result.source.stem
@@ -224,6 +227,26 @@ def write_result(
             asset_paths[key] = f"{assets_dir.name}/{relative_path.as_posix()}"
         if md is not None:
             md = _rewrite_markdown_images(md, asset_paths)
+
+    if md is not None and (frontmatter or obsidian):
+        from .conversion_control import current_mode
+        from .frontmatter import conversion_frontmatter, prepend_frontmatter
+
+        assets_dir_name = None
+        if image_mode == "referenced" and referenced_assets:
+            assets_dir_name = assets_dir.name
+        coverage = result.metadata.get("coverage_summary")
+        md = prepend_frontmatter(
+            md,
+            conversion_frontmatter(
+                source_name=source_name or result.source.name,
+                mode=mode or str(result.metadata.get("mode") or current_mode()),
+                engine=result.engine,
+                coverage=coverage if isinstance(coverage, dict) else {},
+                warnings=list(result.warnings),
+                assets_dir=assets_dir_name,
+            ),
+        )
 
     values = {
         "md": md,

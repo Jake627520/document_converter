@@ -1,9 +1,11 @@
 """Timeout wrapper for in-process engine conversions.
 
 Marker and MinerU already bound subprocesses. Docling, Docling's native and
-Office readers, and Apple Vision run in-process, so a hung call is waited on
-with a watchdog. The worker thread cannot be killed safely; the caller still
-gets a clear error instead of waiting forever.
+Office readers run in a killable child process when isolation is available, so
+a timeout or Workbench cancel can reclaim native memory. Frozen packaged apps
+and Apple Vision stay on the thread watchdog: the worker thread cannot be
+killed safely, but the caller still gets a clear error instead of waiting
+forever.
 """
 
 from __future__ import annotations
@@ -64,6 +66,16 @@ def convert_with_watchdog(engine, path, image_mode):
         except ConversionControlError as exc:
             raise EngineError(str(exc)) from exc
         return engine.convert(path, image_mode)
+
+    try:
+        from document_converter.engine_isolation import run_isolated_conversion, should_isolate
+    except Exception:
+        should_isolate = None  # type: ignore[assignment]
+        run_isolated_conversion = None  # type: ignore[assignment]
+
+    if should_isolate is not None and run_isolated_conversion is not None and should_isolate(engine):
+        return run_isolated_conversion(name, path, image_mode)
+
     return run_with_timeout(
         lambda: engine.convert(path, image_mode),
         label=name,

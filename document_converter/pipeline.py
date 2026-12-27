@@ -21,10 +21,17 @@ from .pdf.ocr_recovery import (
 from .pdf.page_router import _write_single_page_pdf
 from .writer import write_result
 from .formats import SUPPORTED
-from .conversion_control import check_cancelled, conversion_scope, current_max_file_size_mb, current_max_pages
+from .conversion_control import (
+    check_cancelled,
+    conversion_scope,
+    current_max_file_size_mb,
+    current_max_pages,
+    current_mode,
+)
 from .coverage import attach_coverage_summary
 from .engine_watchdog import convert_with_watchdog
 from .limits import check_input_bounds
+from .modes import auto_engine_names, coverage_ocr_engine_names, high_fidelity_warnings
 
 DEFAULT_PARALLEL = 1
 MAX_WORKER_LIMIT = 4
@@ -39,7 +46,7 @@ def discover_inputs(source: Path) -> list[Path]:
         )
     raise FileNotFoundError(source)
 
-def choose_engine(name: str, path: Path, profile: PdfProfile | None = None):
+def choose_engine(name: str, path: Path, profile: PdfProfile | None = None, mode: str | None = None):
     engines = {
         "text_direct": TextDirectEngine(),
         "docling": DoclingEngine(),
@@ -57,36 +64,22 @@ def choose_engine(name: str, path: Path, profile: PdfProfile | None = None):
             raise EngineError(f"{name} cannot handle {path.suffix}")
         return [engine]
 
-    # Auto engine selection strategy
+    # Auto engine selection strategy. An explicit --engine (handled above)
+    # always overrides mode routing.
     suffix = path.suffix.lower()
     is_pdf = suffix == ".pdf"
     is_image = suffix in {".png", ".jpg", ".jpeg", ".webp"}
     is_text = suffix in {".md", ".markdown", ".txt"}
-
-    if is_text:
-        # Prefer the zero-dependency reader; Docling remains a fallback only if
-        # the caller forced a non-auto engine (handled above).
-        return [engines["text_direct"]]
-    if is_pdf and profile and profile.is_scanned:
-        # Scanned PDF without text layer: prioritize engines with dedicated OCR/VLM
-        # capabilities, then macOS's built-in OCR, which needs no model download,
-        # then the model-free reader as a last resort.
-        return [
-            engines["docling"], engines["mineru"], engines["marker"],
-            engines["apple-vision"], engines["docling-native"],
-        ]
-    elif is_pdf:
-        # The model-free PDF reader runs last: it needs no model weights, so it keeps
-        # conversion working where the model-based engines are unavailable.
-        return [engines["docling"], engines["marker"], engines["mineru"], engines["docling-native"]]
-    elif is_image:
-        return [engines["docling"], engines["marker"], engines["mineru"], engines["apple-vision"]]
-    elif suffix in OFFICE_SUFFIXES:
-        # Docling's default converter reads these without models too; the
-        # restricted adapter is the fallback where only docling-slim is installed.
-        return [engines["docling"], engines["docling-office"]]
-    else:
-        return [engines["docling"]]
+    names = auto_engine_names(
+        suffix=suffix,
+        is_pdf=is_pdf,
+        is_image=is_image,
+        is_text=is_text,
+        is_scanned=bool(profile and profile.is_scanned),
+        is_office=suffix in OFFICE_SUFFIXES,
+        mode=mode,
+    )
+    return [engines[item] for item in names if item in engines]
 
 def _apply_pdf_profile_notes(result: ConversionResult, profile: PdfProfile | None) -> None:
     if not profile:
@@ -296,12 +289,13 @@ def recover_failed_pdf_via_pages(
 
 
 def _ocr_engines_for_coverage(path: Path) -> list:
-    engines = [
-        DoclingEngine(),
-        MinerUEngine(),
-        MarkerEngine(),
-        AppleVisionOcrEngine(),
-    ]
+    catalog = {
+        "docling": DoclingEngine(),
+        "mineru": MinerUEngine(),
+        "marker": MarkerEngine(),
+        "apple-vision": AppleVisionOcrEngine(),
+    }
+    engines = [catalog[name] for name in coverage_ocr_engine_names() if name in catalog]
     available = []
     for engine in engines:
         try:
@@ -326,6 +320,11 @@ def convert_one(path: Path, engine_name: str, image_mode: ImageMode) -> Conversi
     def _run() -> ConversionResult:
         try:
             result = _convert_with_engines(path, engine_name, image_mode)
+            result.metadata["mode"] = current_mode()
+            if engine_name == "auto" and current_mode() == "high-fidelity":
+                for warning in high_fidelity_warnings():
+                    if warning not in result.warnings:
+                        result.warnings.append(warning)
             if path.suffix.lower() == ".pdf":
                 native_engine = DoclingNativePdfEngine() if result.engine == "docling-native" else None
                 result = fill_uncovered_pdf_pages(
@@ -346,6 +345,7 @@ def convert_one(path: Path, engine_name: str, image_mode: ImageMode) -> Conversi
                     original_error=exc,
                 )
                 if recovered is not None:
+                    recovered.metadata["mode"] = current_mode()
                     return attach_coverage_summary(path, recovered)
             raise
 
@@ -355,6 +355,7 @@ def convert_one(path: Path, engine_name: str, image_mode: ImageMode) -> Conversi
         with conversion_scope(
             max_pages=current_max_pages(),
             max_file_size_mb=current_max_file_size_mb(),
+            mode=current_mode(),
         ):
             check_input_bounds(
                 path,
@@ -378,6 +379,9 @@ def _process_single_item(
     timeout_seconds: float | None = None,
     max_pages: int | None = None,
     max_file_size_mb: float | None = None,
+    mode: str = "balanced",
+    frontmatter: bool = False,
+    obsidian: bool = False,
 ) -> dict:
     rel_parent = path.parent.relative_to(source_root) if (source_root and source_root.is_dir()) else Path(".")
     target_outdir = output_dir / rel_parent
@@ -386,6 +390,7 @@ def _process_single_item(
             timeout_seconds=timeout_seconds,
             max_pages=max_pages,
             max_file_size_mb=max_file_size_mb,
+            mode=mode,
         ):
             result = convert_one(path, engine_name, image_mode)
         if not result.has_recovered_text():
@@ -406,6 +411,9 @@ def _process_single_item(
             output_stem=output_stem,
             image_mode=image_mode,
             strip_bare_numbers=strip_bare_numbers,
+            frontmatter=frontmatter or obsidian,
+            obsidian=obsidian,
+            mode=mode,
         )
         return {
             "path": path,
@@ -442,6 +450,9 @@ def process_batch(
     timeout_seconds: float | None = None,
     max_pages: int | None = None,
     max_file_size_mb: float | None = None,
+    mode: str = "balanced",
+    frontmatter: bool = False,
+    obsidian: bool = False,
 ) -> list[dict]:
     """
     Process a list of input documents sequentially or in parallel.
@@ -503,6 +514,9 @@ def process_batch(
                 timeout_seconds=timeout_seconds,
                 max_pages=max_pages,
                 max_file_size_mb=max_file_size_mb,
+                mode=mode,
+                frontmatter=frontmatter,
+                obsidian=obsidian,
             )
             for p in inputs
         ]
@@ -527,6 +541,9 @@ def process_batch(
                 timeout_seconds,
                 max_pages,
                 max_file_size_mb,
+                mode,
+                frontmatter,
+                obsidian,
             ): p
             for p in inputs
         }

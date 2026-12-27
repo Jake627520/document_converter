@@ -24,7 +24,7 @@ def plain_cli_output(text: str) -> str:
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "SKILL.md"
 COMMAND_RE = re.compile(r"^document-converter\s+(.+)$")
-REGISTERED = {"convert", "inspect", "list-engines", "web"}
+REGISTERED = {"convert", "inspect", "list-engines", "web", "mcp"}
 CONVERT_FLAGS = {
     "--to",
     "--output",
@@ -38,6 +38,13 @@ CONVERT_FLAGS = {
     "-p",
     "--watch",
     "--watch-interval",
+    "--timeout",
+    "--max-pages",
+    "--max-file-size-mb",
+    "--report",
+    "--mode",
+    "--frontmatter",
+    "--obsidian",
     "--help",
 }
 
@@ -81,12 +88,14 @@ class SkillCliAlignmentTests(unittest.TestCase):
                 index = 1
                 while index < len(tokens):
                     token = tokens[index]
-                    if token in {"--to", "--output", "-o", "--engine", "--images", "--parallel", "-p", "--watch-interval"}:
+                    if token in {"--to", "--output", "-o", "--engine", "--images", "--parallel", "-p", "--watch-interval", "--mode", "--timeout", "--max-pages", "--max-file-size-mb", "--report"}:
                         self.assertLess(index + 1, len(tokens), command)
                         value = tokens[index + 1]
                         self.assertFalse(value.startswith("-"), command)
                         if token == "--to":
                             self.assertIn(value, {"md", "html", "json", "txt"}, command)
+                        if token == "--mode":
+                            self.assertIn(value, {"fast", "balanced", "high-fidelity"}, command)
                         index += 2
                         continue
                     if token.startswith("-"):

@@ -239,12 +239,24 @@ document-converter convert paper.pdf --to md --to html --to json --to txt
 document-converter convert ./documents --to md --output ./converted
 document-converter inspect paper.pdf
 document-converter list-engines
+document-converter convert paper.pdf --to md --mode fast
+document-converter convert paper.pdf --to md --mode high-fidelity
+document-converter convert paper.pdf --to md --obsidian --images referenced
+document-converter mcp
 ```
 
 `inspect` reports whether a PDF has a text layer. After conversion, read the
 warnings. A written file can still have OCR mistakes, missing pages, or a
 flattened table. How to judge that output is in
 [OCR and PDF conversion quality](docs/ocr-quality.md).
+
+`--mode fast` prefers native text extraction, `--mode balanced` (default) keeps
+the current auto pipeline, and `--mode high-fidelity` prefers Marker, MinerU,
+then full Docling. An explicit `--engine` other than `auto` overrides mode
+routing. From source, Docling engines run in a child process so `--timeout` and
+Workbench cancel can kill the worker. `--frontmatter` and `--obsidian` prepend
+YAML frontmatter with coverage metrics (never an accuracy percentage).
+`document-converter mcp` starts a local stdio MCP server.
 
 Choose an engine explicitly:
 

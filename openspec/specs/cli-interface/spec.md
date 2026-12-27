@@ -86,3 +86,28 @@ The convert and inspect commands MUST accept `--max-pages` and `--max-file-size-
 #### Scenario: A PDF exceeds the page bound
 - **WHEN** inspect or convert is given a PDF with more pages than `--max-pages`
 - **THEN** that file is refused with an error that names the limit
+
+### Requirement: Select a conversion mode
+The convert command MUST accept `--mode fast`, `--mode balanced`, and `--mode high-fidelity`, defaulting to `balanced`. Mode routing MUST apply only when `--engine` is `auto`. An explicit engine other than `auto` MUST override mode routing. `high-fidelity` MUST warn when Marker or MinerU is not installed instead of crashing.
+
+#### Scenario: Fast mode prefers native extraction
+- **WHEN** the user converts a text-layer PDF with `--engine auto --mode fast`
+- **THEN** the engine chain prefers `docling-native` and avoids Marker and MinerU
+
+#### Scenario: Explicit engine overrides mode
+- **WHEN** the user passes `--engine docling-native --mode high-fidelity`
+- **THEN** conversion uses `docling-native`
+
+### Requirement: Isolate Docling conversions in a child process
+From source, in-process Docling engines (`docling`, `docling-native`, `docling-office`) MUST run in a child worker started without a shell. When `--timeout` expires or a Workbench cancel event is set, the parent MUST terminate then kill that worker and return a timeout or cancelled error. Frozen packaged apps MUST NOT spawn the GUI launcher as a worker; they MUST fall back to the in-process runner.
+
+#### Scenario: Timeout kills the worker
+- **WHEN** an isolated Docling conversion exceeds `--timeout`
+- **THEN** the worker process is killed and the command reports a timeout
+
+### Requirement: Emit agent-friendly Markdown and a local MCP server
+Convert MUST accept `--frontmatter` and `--obsidian` to prepend escaped YAML frontmatter containing the source filename, mode, engine, ISO-8601 timestamp, separate coverage metrics, and warnings. The CLI MUST provide `document-converter mcp`, a stdlib JSON-RPC stdio server exposing `inspect_document`, `convert_document`, and `list_engines`. The MCP server MUST reject remote URLs and MUST NOT run shell commands.
+
+#### Scenario: Obsidian Markdown includes coverage frontmatter
+- **WHEN** the user converts with `--obsidian`
+- **THEN** the Markdown starts with YAML frontmatter that lists coverage metrics and does not invent an accuracy percentage

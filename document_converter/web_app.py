@@ -145,6 +145,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "lifecycle_note": "關閉此分頁不會停止本機服務。請用「結束本機服務」，或在終端機按 Ctrl-C。",
         "status_cancelled": "轉換已取消。",
         "status_failed": "轉換失敗。請確認文件格式及本機引擎。",
+        "mode_h2": "轉換模式",
+        "mode_hint": "只影響自動引擎選擇",
+        "mode_fast": "快速",
+        "mode_balanced": "平衡",
+        "mode_high": "高保真",
     },
     "zh-CN": {
         "app_title": "文件转换工作台",
@@ -192,6 +197,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "lifecycle_note": "关闭此标签页不会停止本地服务。请使用“结束本地服务”，或在终端按 Ctrl-C。",
         "status_cancelled": "转换已取消。",
         "status_failed": "转换失败。请检查文件格式及本地引擎。",
+        "mode_h2": "转换模式",
+        "mode_hint": "只影响自动引擎选择",
+        "mode_fast": "快速",
+        "mode_balanced": "平衡",
+        "mode_high": "高保真",
     },
     "en": {
         "app_title": "Document Converter Workbench",
@@ -239,6 +249,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "lifecycle_note": "Closing this tab does not stop the local server. Use Quit local server, or press Ctrl-C in the terminal.",
         "status_cancelled": "Conversion cancelled.",
         "status_failed": "Conversion failed. Please verify the document format and local engines.",
+        "mode_h2": "Conversion mode",
+        "mode_hint": "Affects automatic engine selection only",
+        "mode_fast": "Fast",
+        "mode_balanced": "Balanced",
+        "mode_high": "High fidelity",
     },
 }
 
@@ -338,7 +353,7 @@ def _convert_text(path):
 
 def convert_one(path, engine_name, image_mode):
     """Use the same writer while keeping optional engines out of text releases."""
-    from .conversion_control import _deadline, conversion_scope
+    from .conversion_control import _deadline, conversion_scope, current_mode
     from .coverage import attach_coverage_summary
 
     def _run():
@@ -349,7 +364,7 @@ def convert_one(path, engine_name, image_mode):
             return result
 
     if _deadline.get() is None:
-        with conversion_scope():
+        with conversion_scope(mode=current_mode()):
             return _run()
     return _run()
 
@@ -658,6 +673,7 @@ async def convert_upload(
     files: list[UploadFile] = File(...),
     lang: str | None = Form(None),
     job_id: str | None = Form(None),
+    mode: str = Form("balanced"),
 ):
     locale = _request_locale(request, lang)
     permitted = release_targets() or ALLOWED_TARGETS
@@ -683,19 +699,24 @@ async def convert_upload(
             raise HTTPException(400, f"一次请选择 1 到 {MAX_FILE_COUNT} 个文件。")
         raise HTTPException(400, f"一次請選擇 1 到 {MAX_FILE_COUNT} 個檔案。")
 
+    selected_mode = mode if mode in {"fast", "balanced", "high-fidelity"} else "balanced"
     job_id = (job_id or request.headers.get("x-conversion-job") or uuid.uuid4().hex).strip()
     cancel_event = _register_job(job_id)
     coverage_summaries: list[dict] = []
     try:
         return await _convert_upload_body(
-            request, target, files, locale, produced_job=(job_id, cancel_event, coverage_summaries)
+            request,
+            target,
+            files,
+            locale,
+            produced_job=(job_id, cancel_event, coverage_summaries, selected_mode),
         )
     finally:
         _drop_job(job_id)
 
 
 async def _convert_upload_body(request, target, files, locale, produced_job):
-    job_id, cancel_event, coverage_summaries = produced_job
+    job_id, cancel_event, coverage_summaries, selected_mode = produced_job
     with tempfile.TemporaryDirectory(prefix="document-converter-") as temp_root:
         root = Path(temp_root)
         produced: list[tuple[str, bytes]] = []
@@ -722,8 +743,8 @@ async def _convert_upload_body(request, target, files, locale, produced_job):
             try:
                 from .conversion_control import conversion_scope
 
-                def _convert_in_worker(path=safe_input, event=cancel_event):
-                    with conversion_scope(cancel_event=event):
+                def _convert_in_worker(path=safe_input, event=cancel_event, chosen_mode=selected_mode):
+                    with conversion_scope(cancel_event=event, mode=chosen_mode):
                         return convert_one(path, "auto", "none")
 
                 result: ConversionResult = await run_in_threadpool(
@@ -1185,6 +1206,18 @@ def base_page(locale: str = DEFAULT_LOCALE) -> str:
     preview_title = (
         "文件預覽" if locale == "zh-TW" else ("文档预览" if locale == "zh-CN" else "Document Preview")
     )
+    mode_section = ""
+    if release_profile() is None:
+        mode_section = (
+            '<section class="section"><div class="head">'
+            f'<h2 id="mode_h2">{t["mode_h2"]}</h2>'
+            f'<span class="hint" id="mode_hint">{t["mode_hint"]}</span></div>'
+            '<div class="options">'
+            f'<label class="format"><input type="radio" name="mode" value="fast"><span><span class="ext" id="mode_fast">{t["mode_fast"]}</span></span></label>'
+            f'<label class="format"><input type="radio" name="mode" value="balanced" checked><span><span class="ext" id="mode_balanced">{t["mode_balanced"]}</span></span></label>'
+            f'<label class="format"><input type="radio" name="mode" value="high-fidelity"><span><span class="ext" id="mode_high">{t["mode_high"]}</span></span></label>'
+            "</div></section>"
+        )
     return f'''<!doctype html>
 <html lang="{locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{t["app_title"]}</title>
 <style>
@@ -1195,6 +1228,7 @@ def base_page(locale: str = DEFAULT_LOCALE) -> str:
 <main class="wrap"><section class="hero"><div class="eyebrow" id="eyebrow">{t["eyebrow"]}</div><h1 id="hero-h1">{t["hero_h1"]}</h1><p id="hero-p">{t["hero_p"]}</p></section>
 <form id="form" class="workspace" enctype="multipart/form-data"><section class="section"><div class="head"><h2 id="choose_doc_h2">{t["choose_doc_h2"]}</h2><span class="hint" id="choose_doc_hint">{t["choose_doc_hint"]}</span></div><div id="drop" class="drop"><div class="upload" aria-hidden="true">↑</div><strong id="drop_title">{t["drop_title"]}</strong><p id="drop_p">{t["drop_p"]}</p><label class="choose" for="files" id="choose_btn">{t["choose_btn"]}</label><input class="vh" id="files" type="file" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.xls,.html,.htm,.epub,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.csv,.rtf,.odt,.ods,.odp" aria-describedby="file-hint"><span id="file-hint" class="vh">{t["file_hint"]}</span></div><ul id="list" class="files" aria-label="{t["file_list_aria"]}"></ul></section>
 <section class="section"><div class="head"><h2 id="out_fmt_h2">{t["out_fmt_h2"]}</h2><span class="hint" id="out_fmt_hint">{t["out_fmt_hint"]}</span></div><div class="options"><label class="format"><input type="radio" name="target" value="md" checked><span><span class="ext" id="fmt_md_ext">{t["fmt_md_ext"]}</span><span class="desc" id="fmt_md_desc">{t["fmt_md_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="html"><span><span class="ext" id="fmt_html_ext">{t["fmt_html_ext"]}</span><span class="desc" id="fmt_html_desc">{t["fmt_html_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="txt"><span><span class="ext" id="fmt_txt_ext">{t["fmt_txt_ext"]}</span><span class="desc" id="fmt_txt_desc">{t["fmt_txt_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="json"><span><span class="ext" id="fmt_json_ext">{t["fmt_json_ext"]}</span><span class="desc" id="fmt_json_desc">{t["fmt_json_desc"]}</span></span></label></div></section>
+{mode_section}
 <section id="preview-section" class="preview-section" style="display:none"><div class="head"><h2 id="preview-heading">{t["preview_heading"]}</h2><button type="button" id="copy-preview" class="copy-btn">{t["copy_btn"]}</button></div><div id="preview-frame-wrap" class="preview-frame-wrap" style="display:none"><iframe id="preview-frame" sandbox="" class="preview-frame" title="{preview_title}"></iframe></div><div id="preview-raw-wrap" class="preview-raw-wrap" style="display:none"><pre class="preview-pre"><code id="preview-code"></code></pre></div></section>
 <div class="actions"><button id="submit" class="submit" type="submit">{t["submit_btn"]}</button><button id="cancel" class="cancel" type="button" hidden>{t["cancel_btn"]}</button><button id="quit" class="quit" type="button">{t["quit_btn"]}</button><span class="privacy" id="privacy-note">{t["privacy_note"]}</span></div><p id="status" class="status" role="status" aria-live="polite"></p><ul id="warnings" class="warnings" hidden></ul><div id="coverage" class="coverage" hidden></div></form>
 <p class="lifecycle" id="lifecycle-note">{t["lifecycle_note"]}</p>
@@ -1216,7 +1250,7 @@ const detected=detectLanguage();if(detected&&detected!==currentLang&&!location.s
 if(copyBtn)copyBtn.addEventListener('click',async()=>{{if(!currentPreviewText)return;try{{await navigator.clipboard.writeText(currentPreviewText);copyBtn.textContent=t('copied_btn');setTimeout(()=>{{copyBtn.textContent=t('copy_btn')}},2000)}}catch(err){{}}}});
 if(cancelBtn)cancelBtn.addEventListener('click',async()=>{{if(currentAbort)currentAbort.abort();if(currentJob){{const data=new FormData();data.append('job_id',currentJob);try{{await fetch('/cancel',{{method:'POST',headers:{{'Accept-Language':currentLang}},body:data}})}}catch(e){{}}}}status.textContent=t('status_cancelled');status.className='status show'}});
 if(quitBtn)quitBtn.addEventListener('click',async()=>{{try{{await fetch('/quit',{{method:'POST',headers:{{'Accept-Language':currentLang}}}});status.textContent=t('lifecycle_note');status.className='status show'}}catch(e){{status.textContent=t('lifecycle_note');status.className='status show'}}}});
-form.addEventListener('submit',async e=>{{e.preventDefault();status.className='status';showWarnings([]);showCoverage(null);if(!selected.length){{status.textContent=t('status_need_file');status.classList.add('show','error');return}}if(selected.some(f=>f.size>24*1048576)){{status.textContent=t('status_single_limit');status.classList.add('show','error');return}}if(selected.reduce((n,f)=>n+f.size,0)>24*1048576){{status.textContent=t('status_total_limit');status.classList.add('show','error');return}}button.disabled=true;button.textContent=t('submitting_btn');if(cancelBtn)cancelBtn.hidden=false;status.textContent=t('status_processing');status.classList.add('show');currentJob=(crypto.randomUUID&&crypto.randomUUID())||String(Date.now());currentAbort=new AbortController();try{{const data=new FormData();selected.forEach(file=>data.append('files',file));const targetVal=form.querySelector('[name=target]:checked').value;data.append('target',targetVal);data.append('lang',currentLang);data.append('job_id',currentJob);const response=await fetch('/convert',{{method:'POST',headers:{{'Accept-Language':currentLang,'X-Conversion-Job':currentJob}},body:data,signal:currentAbort.signal}});if(!response.ok){{let detail=t('status_failed');try{{detail=(await response.json()).detail||detail}}catch{{}}throw new Error(detail)}}const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;const disposition=response.headers.get('content-disposition')||'';const encoded=disposition.match(/UTF-8''([^;]+)/i);const plain=disposition.match(/filename="([^"]+)"/);a.download=encoded?decodeURIComponent(encoded[1]):(plain?plain[1]:'converted-document');a.click();URL.revokeObjectURL(url);if(selected.length===1&&previewSection){{try{{const text=await blob.text();currentPreviewText=text;previewSection.style.display='block';if(targetVal==='html'){{previewFrameWrap.style.display='block';previewRawWrap.style.display='none';previewFrame.srcdoc=text}}else{{previewFrameWrap.style.display='none';previewRawWrap.style.display='block';previewCode.textContent=text}}}}catch(err){{}}}}const notes=(response.headers.get('x-conversion-notes')||'').split(',');const sep=currentLang==='en'?' ':'';status.textContent=t('status_done')+(notes.includes('model-free')?sep+t('note_model_free'):'')+(notes.includes('ocr')?sep+t('note_ocr'):'');status.classList.add('show');showWarnings(decodeWarnings(response.headers.get('x-conversion-warnings')));showCoverage(response.headers.get('x-conversion-coverage'))}}catch(error){{status.textContent=error.name==='AbortError'?t('status_cancelled'):error.message;status.classList.add('show','error');showWarnings([]);showCoverage(null)}}finally{{button.disabled=false;button.textContent=t('submit_btn');if(cancelBtn)cancelBtn.hidden=true;currentJob=null;currentAbort=null}}}});
+form.addEventListener('submit',async e=>{{e.preventDefault();status.className='status';showWarnings([]);showCoverage(null);if(!selected.length){{status.textContent=t('status_need_file');status.classList.add('show','error');return}}if(selected.some(f=>f.size>24*1048576)){{status.textContent=t('status_single_limit');status.classList.add('show','error');return}}if(selected.reduce((n,f)=>n+f.size,0)>24*1048576){{status.textContent=t('status_total_limit');status.classList.add('show','error');return}}button.disabled=true;button.textContent=t('submitting_btn');if(cancelBtn)cancelBtn.hidden=false;status.textContent=t('status_processing');status.classList.add('show');currentJob=(crypto.randomUUID&&crypto.randomUUID())||String(Date.now());currentAbort=new AbortController();try{{const data=new FormData();selected.forEach(file=>data.append('files',file));const targetVal=form.querySelector('[name=target]:checked').value;data.append('target',targetVal);data.append('lang',currentLang);data.append('job_id',currentJob);const modeEl=form.querySelector('[name=mode]:checked');if(modeEl)data.append('mode',modeEl.value);const response=await fetch('/convert',{{method:'POST',headers:{{'Accept-Language':currentLang,'X-Conversion-Job':currentJob}},body:data,signal:currentAbort.signal}});if(!response.ok){{let detail=t('status_failed');try{{detail=(await response.json()).detail||detail}}catch{{}}throw new Error(detail)}}const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;const disposition=response.headers.get('content-disposition')||'';const encoded=disposition.match(/UTF-8''([^;]+)/i);const plain=disposition.match(/filename="([^"]+)"/);a.download=encoded?decodeURIComponent(encoded[1]):(plain?plain[1]:'converted-document');a.click();URL.revokeObjectURL(url);if(selected.length===1&&previewSection){{try{{const text=await blob.text();currentPreviewText=text;previewSection.style.display='block';if(targetVal==='html'){{previewFrameWrap.style.display='block';previewRawWrap.style.display='none';previewFrame.srcdoc=text}}else{{previewFrameWrap.style.display='none';previewRawWrap.style.display='block';previewCode.textContent=text}}}}catch(err){{}}}}const notes=(response.headers.get('x-conversion-notes')||'').split(',');const sep=currentLang==='en'?' ':'';status.textContent=t('status_done')+(notes.includes('model-free')?sep+t('note_model_free'):'')+(notes.includes('ocr')?sep+t('note_ocr'):'');status.classList.add('show');showWarnings(decodeWarnings(response.headers.get('x-conversion-warnings')));showCoverage(response.headers.get('x-conversion-coverage'))}}catch(error){{status.textContent=error.name==='AbortError'?t('status_cancelled'):error.message;status.classList.add('show','error');showWarnings([]);showCoverage(null)}}finally{{button.disabled=false;button.textContent=t('submit_btn');if(cancelBtn)cancelBtn.hidden=true;currentJob=null;currentAbort=null}}}});
 </script></body></html>'''
 
 
