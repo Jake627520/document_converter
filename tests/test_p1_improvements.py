@@ -183,7 +183,7 @@ class EngineGuardAndTimeoutTests(unittest.TestCase):
     def test_version_matches_package_metadata(self):
         import document_converter
 
-        self.assertEqual(document_converter.__version__, "0.2.0")
+        self.assertEqual(document_converter.__version__, "0.3.0")
 
     def test_file_size_bound_is_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:

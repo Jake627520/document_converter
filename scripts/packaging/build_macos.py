@@ -50,7 +50,7 @@ Path({str(inventory)!r}).write_text(json.dumps(records, indent=2) + "\\n")
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name={APP_NAME!r}, debug=False, bootloader_ignore_signals=False, strip=False, upx=False, console=True, target_arch="arm64", codesign_identity=None, entitlements_file=None)
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name={APP_NAME!r})
-app = BUNDLE(coll, name={APP_NAME + '.app'!r}, icon=None, bundle_identifier={profile.bundle_identifier!r}, version="0.2.0", info_plist={{"NSHighResolutionCapable": True}})
+app = BUNDLE(coll, name={APP_NAME + '.app'!r}, icon=None, bundle_identifier={profile.bundle_identifier!r}, version="0.3.0", info_plist={{"NSHighResolutionCapable": True}})
 '''
 
 

@@ -33,6 +33,7 @@ SHARED_SOURCES = [
     "coverage.py",
     "conversion_control.py",
     "limits.py",
+    "frontmatter.py",
     "__init__.py",
 ]
 

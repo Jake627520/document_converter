@@ -150,6 +150,34 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "mode_fast": "快速",
         "mode_balanced": "平衡",
         "mode_high": "高保真",
+        "mode_fast_desc": "優先快速抽出文字，適合已有文字層的檔案",
+        "mode_balanced_desc": "在速度與結構還原之間取得平衡",
+        "mode_high_desc": "優先還原標題、表格與閱讀順序",
+        "obsidian_label": "Obsidian / YAML 前置資料",
+        "obsidian_hint": "僅 Markdown 可用；在檔案開頭加入來源、模式與覆蓋摘要",
+        "inspect_btn": "先檢測檔案",
+        "inspect_busy": "正在檢測檔案…",
+        "inspect_heading": "檢測結果",
+        "inspect_apply": "套用建議模式",
+        "inspect_failed": "檢測失敗。請確認檔案格式後再試。",
+        "inspect_pages": "頁數",
+        "inspect_text_pages": "文字頁",
+        "inspect_scanned_pages": "掃描頁",
+        "inspect_recommend": "建議模式",
+        "inspect_reason_text": "文字檔可直接讀取，快速模式即可。",
+        "inspect_reason_text_pdf": "PDF 已有文字層，快速模式通常足夠。",
+        "inspect_reason_scanned": "掃描或影像頁需要較完整的辨識與結構還原。",
+        "inspect_reason_hybrid": "同時有文字頁與掃描頁，建議使用平衡模式。",
+        "inspect_reason_office": "Office 文件適合以平衡模式解析結構。",
+        "inspect_reason_image": "圖片需要文字辨識，建議使用平衡或高保真模式。",
+        "inspect_reason_unknown": "無法可靠判斷內容，建議先用平衡模式。",
+        "inspect_reason_other": "此格式以平衡模式轉換即可。",
+        "status_converting": "正在轉換（{n} 個檔案）… {s}s",
+        "preview_rendered": "渲染預覽",
+        "preview_source": "原始碼",
+        "download_again": "再次下載",
+        "download_zip_again": "再次下載 ZIP",
+        "result_heading": "轉換結果",
     },
     "zh-CN": {
         "app_title": "文件转换工作台",
@@ -202,6 +230,34 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "mode_fast": "快速",
         "mode_balanced": "平衡",
         "mode_high": "高保真",
+        "mode_fast_desc": "优先快速提取文本，适合已有文本层的文件",
+        "mode_balanced_desc": "在速度与结构还原之间取得平衡",
+        "mode_high_desc": "优先还原标题、表格和阅读顺序",
+        "obsidian_label": "Obsidian / YAML 前置数据",
+        "obsidian_hint": "仅 Markdown 可用；在文件开头加入来源、模式与覆盖摘要",
+        "inspect_btn": "先检测文件",
+        "inspect_busy": "正在检测文件…",
+        "inspect_heading": "检测结果",
+        "inspect_apply": "应用建议模式",
+        "inspect_failed": "检测失败。请确认文件格式后再试。",
+        "inspect_pages": "页数",
+        "inspect_text_pages": "文本页",
+        "inspect_scanned_pages": "扫描页",
+        "inspect_recommend": "建议模式",
+        "inspect_reason_text": "文本文件可直接读取，快速模式即可。",
+        "inspect_reason_text_pdf": "PDF 已有文本层，快速模式通常足够。",
+        "inspect_reason_scanned": "扫描或图像页需要更完整的识别与结构还原。",
+        "inspect_reason_hybrid": "同时有文本页与扫描页，建议使用平衡模式。",
+        "inspect_reason_office": "Office 文件适合以平衡模式解析结构。",
+        "inspect_reason_image": "图片需要文字识别，建议使用平衡或高保真模式。",
+        "inspect_reason_unknown": "无法可靠判断内容，建议先用平衡模式。",
+        "inspect_reason_other": "此格式以平衡模式转换即可。",
+        "status_converting": "正在转换（{n} 个文件）… {s}s",
+        "preview_rendered": "渲染预览",
+        "preview_source": "原始码",
+        "download_again": "再次下载",
+        "download_zip_again": "再次下载 ZIP",
+        "result_heading": "转换结果",
     },
     "en": {
         "app_title": "Document Converter Workbench",
@@ -254,6 +310,34 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "mode_fast": "Fast",
         "mode_balanced": "Balanced",
         "mode_high": "High fidelity",
+        "mode_fast_desc": "Prefer a quick text extract, best for files that already have a text layer",
+        "mode_balanced_desc": "Balance conversion speed with heading, table, and reading-order recovery",
+        "mode_high_desc": "Prefer recovering headings, tables, and reading order",
+        "obsidian_label": "Obsidian / YAML frontmatter",
+        "obsidian_hint": "Markdown only; prepend source, mode, and coverage summary",
+        "inspect_btn": "Inspect files",
+        "inspect_busy": "Inspecting files…",
+        "inspect_heading": "Inspection summary",
+        "inspect_apply": "Apply recommended mode",
+        "inspect_failed": "Inspection failed. Please verify the file format and try again.",
+        "inspect_pages": "Pages",
+        "inspect_text_pages": "Text pages",
+        "inspect_scanned_pages": "Scanned pages",
+        "inspect_recommend": "Recommended mode",
+        "inspect_reason_text": "Text files can be read directly, so Fast is enough.",
+        "inspect_reason_text_pdf": "This PDF already has a text layer, so Fast is usually enough.",
+        "inspect_reason_scanned": "Scanned or image-only pages need fuller recognition and structure recovery.",
+        "inspect_reason_hybrid": "The file mixes text pages and scanned pages, so Balanced is recommended.",
+        "inspect_reason_office": "Office documents are a good fit for Balanced structure parsing.",
+        "inspect_reason_image": "Images need text recognition, so Balanced or High fidelity is recommended.",
+        "inspect_reason_unknown": "The content could not be classified reliably, so Balanced is recommended.",
+        "inspect_reason_other": "Balanced is a reasonable default for this format.",
+        "status_converting": "Converting ({n} file(s))… {s}s",
+        "preview_rendered": "Rendered",
+        "preview_source": "Source",
+        "download_again": "Download again",
+        "download_zip_again": "Download ZIP again",
+        "result_heading": "Conversion result",
     },
 }
 
@@ -288,6 +372,149 @@ def _cancel_job(job_id: str) -> bool:
 def _drop_job(job_id: str) -> None:
     with _JOBS_LOCK:
         _JOBS.pop(job_id, None)
+
+
+def _form_flag(value: str | None) -> bool:
+    return str(value or "").strip().lower() in {"1", "true", "on", "yes"}
+
+
+_MODE_RANK = {"fast": 0, "balanced": 1, "high-fidelity": 2}
+_REASON_KEYS = {
+    "text": "inspect_reason_text",
+    "text_pdf": "inspect_reason_text_pdf",
+    "scanned": "inspect_reason_scanned",
+    "hybrid": "inspect_reason_hybrid",
+    "office": "inspect_reason_office",
+    "image": "inspect_reason_image",
+    "unknown": "inspect_reason_unknown",
+    "other": "inspect_reason_other",
+}
+
+
+def _localized_reason(reason_code: str, locale: str) -> str:
+    table = TRANSLATIONS.get(locale, TRANSLATIONS[DEFAULT_LOCALE])
+    return table.get(_REASON_KEYS.get(reason_code, "inspect_reason_other"), reason_code)
+
+
+def _recommend_mode(suffix: str, classification: str) -> tuple[str, str]:
+    if suffix in TEXT_SUPPORTED:
+        return "fast", "text"
+    if suffix == ".pdf":
+        if classification == "text_based":
+            return "fast", "text_pdf"
+        if classification == "scanned":
+            return "high-fidelity", "scanned"
+        if classification == "hybrid":
+            return "balanced", "hybrid"
+        return "balanced", "unknown"
+    if suffix in OFFICE_SUFFIXES or suffix in {".doc", ".ppt", ".xls", ".odt", ".ods", ".odp", ".rtf"}:
+        return "balanced", "office"
+    if suffix in {".png", ".jpg", ".jpeg", ".webp"}:
+        return "balanced", "image"
+    return "balanced", "other"
+
+
+def _pdf_page_breakdown(path: Path) -> dict:
+    """Inspect a PDF without importing detector in frozen release profiles."""
+    summary = {
+        "page_count": 0,
+        "text_pages": 0,
+        "scanned_pages": 0,
+        "classification": "unknown",
+    }
+    if _RELEASE_PROFILE is None:
+        try:
+            from .detector import inspect_pdf
+
+            profile = inspect_pdf(path)
+            details = dict(profile.details or {})
+            scanned = list(details.get("scanned_pages") or [])
+            ocr_pages = list(details.get("ocr_pages") or [])
+            page_classes = details.get("page_classifications") or {}
+            text_pages = 0
+            if isinstance(page_classes, dict) and page_classes:
+                text_pages = sum(1 for value in page_classes.values() if value == "text_based")
+                if not scanned:
+                    scanned = [int(number) for number, value in page_classes.items() if value == "scanned"]
+            elif profile.classification == "text_based":
+                text_pages = profile.page_count
+            elif profile.classification == "scanned":
+                scanned = list(range(1, profile.page_count + 1))
+            summary.update(
+                {
+                    "page_count": int(profile.page_count or 0),
+                    "text_pages": int(text_pages),
+                    "scanned_pages": len(scanned or ocr_pages),
+                    "classification": profile.classification,
+                }
+            )
+            return summary
+        except Exception:
+            pass
+    try:
+        from .pdf.page_analyzer import analyze_pdf_pages
+
+        pages = analyze_pdf_pages(path)
+        if pages:
+            text_pages = sum(1 for page in pages if page.classification == "text_based")
+            scanned_pages = sum(1 for page in pages if page.classification == "scanned" or page.needs_ocr)
+            classes = {page.classification for page in pages}
+            if "hybrid" in classes or (text_pages and scanned_pages):
+                classification = "hybrid"
+            elif scanned_pages and not text_pages:
+                classification = "scanned"
+            elif text_pages:
+                classification = "text_based"
+            else:
+                classification = "unknown"
+            summary.update(
+                {
+                    "page_count": len(pages),
+                    "text_pages": text_pages,
+                    "scanned_pages": scanned_pages,
+                    "classification": classification,
+                }
+            )
+            return summary
+    except Exception:
+        pass
+    return summary
+
+
+def inspect_document(path: Path, original_name: str, locale: str = DEFAULT_LOCALE) -> dict:
+    """Return a lightweight per-file inspection summary for the workbench."""
+    suffix = path.suffix.lower()
+    classification = "non-pdf"
+    page_count = None
+    text_pages = None
+    scanned_pages = None
+    if suffix == ".pdf":
+        pdf = _pdf_page_breakdown(path)
+        classification = str(pdf.get("classification") or "unknown")
+        page_count = int(pdf.get("page_count") or 0)
+        text_pages = int(pdf.get("text_pages") or 0)
+        scanned_pages = int(pdf.get("scanned_pages") or 0)
+    recommended_mode, reason_code = _recommend_mode(suffix, classification)
+    return {
+        "filename": original_name,
+        "format": suffix.lstrip(".") or "unknown",
+        "suffix": suffix,
+        "page_count": page_count,
+        "text_pages": text_pages,
+        "scanned_pages": scanned_pages,
+        "classification": classification,
+        "recommended_mode": recommended_mode,
+        "reason_code": reason_code,
+        "reason": _localized_reason(reason_code, locale),
+    }
+
+
+def _strongest_mode(modes: list[str]) -> str:
+    chosen = "fast"
+    for mode in modes:
+        if _MODE_RANK.get(mode, 1) > _MODE_RANK.get(chosen, 0):
+            chosen = mode if mode in _MODE_RANK else "balanced"
+    return chosen if modes else "balanced"
 
 
 def configure_text_release():
@@ -674,6 +901,8 @@ async def convert_upload(
     lang: str | None = Form(None),
     job_id: str | None = Form(None),
     mode: str = Form("balanced"),
+    obsidian: str | None = Form(None),
+    frontmatter: str | None = Form(None),
 ):
     locale = _request_locale(request, lang)
     permitted = release_targets() or ALLOWED_TARGETS
@@ -700,6 +929,7 @@ async def convert_upload(
         raise HTTPException(400, f"一次請選擇 1 到 {MAX_FILE_COUNT} 個檔案。")
 
     selected_mode = mode if mode in {"fast", "balanced", "high-fidelity"} else "balanced"
+    want_frontmatter = target == "md" and (_form_flag(obsidian) or _form_flag(frontmatter))
     job_id = (job_id or request.headers.get("x-conversion-job") or uuid.uuid4().hex).strip()
     cancel_event = _register_job(job_id)
     coverage_summaries: list[dict] = []
@@ -709,14 +939,14 @@ async def convert_upload(
             target,
             files,
             locale,
-            produced_job=(job_id, cancel_event, coverage_summaries, selected_mode),
+            produced_job=(job_id, cancel_event, coverage_summaries, selected_mode, want_frontmatter),
         )
     finally:
         _drop_job(job_id)
 
 
 async def _convert_upload_body(request, target, files, locale, produced_job):
-    job_id, cancel_event, coverage_summaries, selected_mode = produced_job
+    job_id, cancel_event, coverage_summaries, selected_mode, want_frontmatter = produced_job
     with tempfile.TemporaryDirectory(prefix="document-converter-") as temp_root:
         root = Path(temp_root)
         produced: list[tuple[str, bytes]] = []
@@ -754,7 +984,15 @@ async def _convert_upload_body(request, target, files, locale, produced_job):
                     raise HTTPException(409, _cancelled_message(locale))
                 _reject_text_free_result(result, locale)
                 output_dir = root / f"output-{uuid.uuid4().hex}"
-                write_result(result, output_dir, [target], source_name=f"{safe_output_stem(original_name)}{suffix}")
+                write_result(
+                    result,
+                    output_dir,
+                    [target],
+                    source_name=f"{safe_output_stem(original_name)}{suffix}",
+                    frontmatter=want_frontmatter,
+                    obsidian=want_frontmatter,
+                    mode=selected_mode,
+                )
                 output_path = output_dir / f"{safe_input.stem}.{target}"
                 if not output_path.is_file():
                     raise HTTPException(422, _unavailable_target(target, result, locale))
@@ -824,6 +1062,60 @@ async def _convert_upload_body(request, target, files, locale, produced_job):
         )
         headers["X-Conversion-Job"] = job_id
     return Response(body, media_type=media_type, headers=headers)
+
+
+@app.post("/inspect")
+async def inspect_upload(
+    request: Request,
+    files: list[UploadFile] = File(...),
+    lang: str | None = Form(None),
+):
+    locale = _request_locale(request, lang)
+    if not valid_file_count(len(files)):
+        if locale == "en":
+            raise HTTPException(400, f"Please select 1 to {MAX_FILE_COUNT} files.")
+        elif locale == "zh-CN":
+            raise HTTPException(400, f"一次请选择 1 到 {MAX_FILE_COUNT} 个文件。")
+        raise HTTPException(400, f"一次請選擇 1 到 {MAX_FILE_COUNT} 個檔案。")
+
+    reports: list[dict] = []
+    with tempfile.TemporaryDirectory(prefix="document-converter-") as temp_root:
+        root = Path(temp_root)
+        for upload in files:
+            original_name = upload.filename or "document"
+            suffix = supported_suffix(original_name)
+            allowed = release_formats()
+            if suffix is None or (allowed is not None and suffix not in allowed):
+                await upload.close()
+                raise HTTPException(400, _unsupported_input(suffix or Path(original_name).suffix.lower(), locale))
+            content = await upload.read(MAX_FILE_BYTES + 1)
+            if len(content) > MAX_FILE_BYTES:
+                await upload.close()
+                if locale == "en":
+                    raise HTTPException(413, f"Single file must not exceed {size_limit(MAX_FILE_BYTES, locale)}. Please reduce file size or convert in batches.")
+                elif locale == "zh-CN":
+                    raise HTTPException(413, f"单文件不得超过 {size_limit(MAX_FILE_BYTES, locale)}。请缩小文件或分批转换。")
+                raise HTTPException(413, f"單一檔案不得超過 {size_limit(MAX_FILE_BYTES, locale)}。請縮小檔案或分批轉換。")
+            safe_input = root / f"input-{uuid.uuid4().hex}{suffix}"
+            safe_input.write_bytes(content)
+            try:
+                report = await run_in_threadpool(inspect_document, safe_input, original_name, locale)
+                reports.append(report)
+            except HTTPException:
+                raise
+            except Exception as exc:
+                if locale == "en":
+                    detail = "Inspection failed. Please verify the file content."
+                elif locale == "zh-CN":
+                    detail = "检测失败。请确认文件内容。"
+                else:
+                    detail = "檢測失敗。請確認檔案內容。"
+                raise HTTPException(422, f"{detail} ({str(exc)[:300]})") from exc
+            finally:
+                await upload.close()
+
+    recommended = _strongest_mode([str(item.get("recommended_mode") or "balanced") for item in reports])
+    return JSONResponse({"files": reports, "recommended_mode": recommended})
 
 
 def _cancelled_message(locale: str) -> str:
@@ -1212,29 +1504,31 @@ def base_page(locale: str = DEFAULT_LOCALE) -> str:
             '<section class="section"><div class="head">'
             f'<h2 id="mode_h2">{t["mode_h2"]}</h2>'
             f'<span class="hint" id="mode_hint">{t["mode_hint"]}</span></div>'
-            '<div class="options">'
-            f'<label class="format"><input type="radio" name="mode" value="fast"><span><span class="ext" id="mode_fast">{t["mode_fast"]}</span></span></label>'
-            f'<label class="format"><input type="radio" name="mode" value="balanced" checked><span><span class="ext" id="mode_balanced">{t["mode_balanced"]}</span></span></label>'
-            f'<label class="format"><input type="radio" name="mode" value="high-fidelity"><span><span class="ext" id="mode_high">{t["mode_high"]}</span></span></label>'
+            '<div class="mode-options">'
+            f'<label class="format"><input type="radio" name="mode" value="fast"><span><span class="ext" id="mode_fast">{t["mode_fast"]}</span><span class="desc" id="mode_fast_desc">{t["mode_fast_desc"]}</span></span></label>'
+            f'<label class="format"><input type="radio" name="mode" value="balanced" checked><span><span class="ext" id="mode_balanced">{t["mode_balanced"]}</span><span class="desc" id="mode_balanced_desc">{t["mode_balanced_desc"]}</span></span></label>'
+            f'<label class="format"><input type="radio" name="mode" value="high-fidelity"><span><span class="ext" id="mode_high">{t["mode_high"]}</span><span class="desc" id="mode_high_desc">{t["mode_high_desc"]}</span></span></label>'
             "</div></section>"
         )
     return f'''<!doctype html>
 <html lang="{locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{t["app_title"]}</title>
 <style>
-:root{{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20252d;background:#f5f6f8;font-synthesis:none;--muted:#657080;--line:#d9dee6;--blue:#2864d7}}*{{box-sizing:border-box}}body{{margin:0;min-height:100vh}}.topbar{{height:68px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1120px)/2))}}.topbar-right{{display:flex;align-items:center;gap:10px}}.brand{{display:flex;align-items:center;gap:11px;font-weight:680;letter-spacing:-.02em}}.mark{{width:34px;height:34px;border-radius:10px;background:#20252d;color:#fff;display:grid;place-items:center}}.badge{{font-size:12px;color:#405065;border:1px solid var(--line);border-radius:999px;padding:7px 11px}}.badge:before{{content:"";display:inline-block;width:7px;height:7px;background:#36a66e;border-radius:50%;margin-right:7px}}.lang-select{{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;color:#405065;cursor:pointer;font-family:inherit}}.wrap{{max-width:920px;padding:66px 24px 72px;margin:auto}}.eyebrow{{text-transform:uppercase;font-size:11px;letter-spacing:.12em;color:var(--blue);font-weight:750}}.hero h1{{font-size:clamp(32px,5vw,46px);letter-spacing:-.045em;line-height:1.1;margin:12px 0}}.hero p{{color:var(--muted);font-size:16px;line-height:1.6;margin:0;max-width:660px}}.workspace{{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #20252d0b;overflow:hidden}}.section{{padding:26px 28px;border-bottom:1px solid #e9ecf0}}.head{{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}}.section h2{{font-size:15px;margin:0}}.hint{{font-size:12px;color:var(--muted)}}.drop{{min-height:190px;border:1.5px dashed #b8c4d4;border-radius:12px;background:#fafbfd;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px;transition:.15s}}.drop.drag{{border-color:var(--blue);background:#f0f5ff}}.upload{{width:42px;height:42px;background:#edf3ff;color:var(--blue);border-radius:12px;display:grid;place-items:center;margin-bottom:12px}}.drop strong{{font-size:14px}}.drop p{{margin:6px 0 12px;color:var(--muted);font-size:12px}}.choose{{background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 13px;font-size:12px;font-weight:650;cursor:pointer}}.vh{{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}}.files{{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}}.row{{display:flex;align-items:center;gap:11px;border:1px solid #e5e9ef;border-radius:9px;padding:10px 12px}}.file-icon{{width:30px;height:34px;display:grid;place-items:center;background:#f1f4f8;color:#58677b;border-radius:6px;font-size:9px;font-weight:800}}.file-name{{font-size:12px;font-weight:620;overflow-wrap:anywhere}}.file-size{{font-size:11px;color:var(--muted);margin-top:3px}}.remove{{margin-left:auto;border:0;background:transparent;color:#718096;cursor:pointer;padding:8px}}.options{{display:grid;grid-template-columns:1fr 1fr;gap:12px}}.format{{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;min-height:74px}}.format:has(input:checked){{border-color:var(--blue);box-shadow:0 0 0 2px #2864d71a;background:#f8faff}}.format input{{accent-color:var(--blue);width:16px;height:16px}}.ext{{font-size:12px;font-weight:750;color:#33445d}}.desc{{display:block;font-size:11px;color:var(--muted);margin-top:4px}}.format:focus-within{{outline:3px solid #2864d744;outline-offset:2px}}.preview-section{{padding:26px 28px;border-bottom:1px solid #e9ecf0}}.preview-frame{{width:100%;height:380px;border:1px solid var(--line);border-radius:8px;background:#fff}}.preview-pre{{max-height:380px;overflow:auto;background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:12px;line-height:1.5;margin:0;white-space:pre-wrap;word-break:break-all}}.copy-btn{{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#405065}}.actions{{padding:20px 28px 24px;display:flex;align-items:center;gap:16px}}.submit{{border:0;border-radius:8px;background:var(--blue);color:white;font-weight:680;padding:11px 19px;cursor:pointer}}.submit:hover{{background:#1f4fae}}.submit:disabled{{opacity:.55;cursor:wait}}.privacy{{font-size:11px;line-height:1.5;color:var(--muted)}}.status{{margin:0 28px 20px;padding:11px 13px;border-radius:8px;background:#eff7f2;color:#1f7a55;font-size:12px;display:none}}.status.show{{display:block}}.status.error{{background:#fff1f0;color:#a13c31}}.warnings{{margin:0 28px 20px;padding:11px 13px 11px 28px;border-radius:8px;background:#fff8e8;color:#8a5a00;font-size:12px;display:none}}.warnings.show{{display:block}}.warnings li{{margin:4px 0}}.coverage{{margin:0 28px 20px;padding:11px 13px;border-radius:8px;background:#eef4ff;color:#234;font-size:12px;display:none}}.coverage.show{{display:block}}.lifecycle{{margin:12px 0 0;color:#7a8492;font-size:11px;line-height:1.55}}.quit,.cancel{{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:650}}.footer{{margin:17px 0 0;color:#7a8492;font-size:11px;line-height:1.55}}.footer strong{{color:#515d6d}}@media(max-width:600px){{.topbar{{height:60px;padding:0 18px}}.wrap{{padding:42px 16px 48px}}.section,.preview-section{{padding:21px 18px}}.actions{{padding:17px 18px 20px;align-items:flex-start;flex-direction:column}}.status,.warnings{{margin:0 18px 18px}}.options{{gap:8px}}.format{{padding:11px 9px}}.hero p{{font-size:14px}}}}@media(prefers-reduced-motion:reduce){{*,*:before,*:after{{scroll-behavior:auto!important;transition:none!important}}}}
+:root{{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20252d;background:#f5f6f8;font-synthesis:none;--muted:#657080;--line:#d9dee6;--blue:#2864d7}}*{{box-sizing:border-box}}body{{margin:0;min-height:100vh}}.topbar{{height:68px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1120px)/2))}}.topbar-right{{display:flex;align-items:center;gap:10px}}.brand{{display:flex;align-items:center;gap:11px;font-weight:680;letter-spacing:-.02em}}.mark{{width:34px;height:34px;border-radius:10px;background:#20252d;color:#fff;display:grid;place-items:center}}.badge{{font-size:12px;color:#405065;border:1px solid var(--line);border-radius:999px;padding:7px 11px}}.badge:before{{content:"";display:inline-block;width:7px;height:7px;background:#36a66e;border-radius:50%;margin-right:7px}}.lang-select{{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;color:#405065;cursor:pointer;font-family:inherit}}.wrap{{max-width:920px;padding:66px 24px 72px;margin:auto}}.eyebrow{{text-transform:uppercase;font-size:11px;letter-spacing:.12em;color:var(--blue);font-weight:750}}.hero h1{{font-size:clamp(32px,5vw,46px);letter-spacing:-.045em;line-height:1.1;margin:12px 0}}.hero p{{color:var(--muted);font-size:16px;line-height:1.6;margin:0;max-width:660px}}.workspace{{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #20252d0b;overflow:hidden}}.section{{padding:26px 28px;border-bottom:1px solid #e9ecf0}}.head{{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}}.section h2{{font-size:15px;margin:0}}.hint{{font-size:12px;color:var(--muted)}}.drop{{min-height:190px;border:1.5px dashed #b8c4d4;border-radius:12px;background:#fafbfd;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px;transition:.15s}}.drop.drag{{border-color:var(--blue);background:#f0f5ff}}.upload{{width:42px;height:42px;background:#edf3ff;color:var(--blue);border-radius:12px;display:grid;place-items:center;margin-bottom:12px}}.drop strong{{font-size:14px}}.drop p{{margin:6px 0 12px;color:var(--muted);font-size:12px}}.choose{{background:#fff;border:1px solid var(--line);border-radius:7px;padding:8px 13px;font-size:12px;font-weight:650;cursor:pointer}}.vh{{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}}.files{{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}}.row{{display:flex;align-items:center;gap:11px;border:1px solid #e5e9ef;border-radius:9px;padding:10px 12px}}.file-icon{{width:30px;height:34px;display:grid;place-items:center;background:#f1f4f8;color:#58677b;border-radius:6px;font-size:9px;font-weight:800}}.file-name{{font-size:12px;font-weight:620;overflow-wrap:anywhere}}.file-size{{font-size:11px;color:var(--muted);margin-top:3px}}.remove{{margin-left:auto;border:0;background:transparent;color:#718096;cursor:pointer;padding:8px}}.options{{display:grid;grid-template-columns:1fr 1fr;gap:12px}}.mode-options{{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}}.obsidian-row{{margin-top:14px;display:flex;align-items:flex-start;gap:10px;font-size:12px}}.obsidian-row[hidden]{{display:none}}.obsidian-row input{{margin-top:2px;accent-color:var(--blue)}}.inspect-row{{margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}}.inspect-btn,.apply-mode,.preview-toggle,.download-again{{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#405065}}.inspect-box,.result-box{{margin-top:12px;padding:11px 13px;border-radius:8px;background:#f7f9fc;border:1px solid var(--line);font-size:12px;display:none}}.inspect-box.show,.result-box.show{{display:block}}.inspect-box div,.result-box li{{margin:4px 0}}.preview-tools{{display:flex;gap:8px;flex-wrap:wrap;align-items:center}}.format{{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;padding:14px;cursor:pointer;min-height:74px}}.format:has(input:checked){{border-color:var(--blue);box-shadow:0 0 0 2px #2864d71a;background:#f8faff}}.format input{{accent-color:var(--blue);width:16px;height:16px}}.ext{{font-size:12px;font-weight:750;color:#33445d}}.desc{{display:block;font-size:11px;color:var(--muted);margin-top:4px}}.format:focus-within{{outline:3px solid #2864d744;outline-offset:2px}}.preview-section{{padding:26px 28px;border-bottom:1px solid #e9ecf0}}.preview-frame{{width:100%;height:380px;border:1px solid var(--line);border-radius:8px;background:#fff}}.preview-pre{{max-height:380px;overflow:auto;background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:14px;font-size:12px;line-height:1.5;margin:0;white-space:pre-wrap;word-break:break-all}}.copy-btn{{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;color:#405065}}.actions{{padding:20px 28px 24px;display:flex;align-items:center;gap:16px}}.submit{{border:0;border-radius:8px;background:var(--blue);color:white;font-weight:680;padding:11px 19px;cursor:pointer}}.submit:hover{{background:#1f4fae}}.submit:disabled{{opacity:.55;cursor:wait}}.privacy{{font-size:11px;line-height:1.5;color:var(--muted)}}.status{{margin:0 28px 20px;padding:11px 13px;border-radius:8px;background:#eff7f2;color:#1f7a55;font-size:12px;display:none}}.status.show{{display:block}}.status.error{{background:#fff1f0;color:#a13c31}}.warnings{{margin:0 28px 20px;padding:11px 13px 11px 28px;border-radius:8px;background:#fff8e8;color:#8a5a00;font-size:12px;display:none}}.warnings.show{{display:block}}.warnings li{{margin:4px 0}}.coverage{{margin:0 28px 20px;padding:11px 13px;border-radius:8px;background:#eef4ff;color:#234;font-size:12px;display:none}}.coverage.show{{display:block}}.lifecycle{{margin:12px 0 0;color:#7a8492;font-size:11px;line-height:1.55}}.quit,.cancel{{border:1px solid var(--line);background:#fff;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:650}}.footer{{margin:17px 0 0;color:#7a8492;font-size:11px;line-height:1.55}}.footer strong{{color:#515d6d}}@media(max-width:600px){{.topbar{{height:60px;padding:0 18px}}.wrap{{padding:42px 16px 48px}}.section,.preview-section{{padding:21px 18px}}.actions{{padding:17px 18px 20px;align-items:flex-start;flex-direction:column}}.status,.warnings{{margin:0 18px 18px}}.options,.mode-options{{gap:8px;grid-template-columns:1fr}}.format{{padding:11px 9px}}.hero p{{font-size:14px}}}}@media(prefers-reduced-motion:reduce){{*,*:before,*:after{{scroll-behavior:auto!important;transition:none!important}}}}
 </style></head><body>
 <script id="i18n-data" type="application/json">{i18n_json}</script>
 <header class="topbar"><div class="brand"><span class="mark" aria-hidden="true">↗</span><span id="app-title">{t["app_title"]}</span></div><div class="topbar-right"><select id="lang-select" class="lang-select" aria-label="{lang_select_aria}"><option value="zh-TW"{" selected" if locale == "zh-TW" else ""}>繁體中文</option><option value="zh-CN"{" selected" if locale == "zh-CN" else ""}>简体中文</option><option value="en"{" selected" if locale == "en" else ""}>English</option></select><span class="badge" id="brand-badge">{t["brand_badge"]}</span></div></header>
 <main class="wrap"><section class="hero"><div class="eyebrow" id="eyebrow">{t["eyebrow"]}</div><h1 id="hero-h1">{t["hero_h1"]}</h1><p id="hero-p">{t["hero_p"]}</p></section>
-<form id="form" class="workspace" enctype="multipart/form-data"><section class="section"><div class="head"><h2 id="choose_doc_h2">{t["choose_doc_h2"]}</h2><span class="hint" id="choose_doc_hint">{t["choose_doc_hint"]}</span></div><div id="drop" class="drop"><div class="upload" aria-hidden="true">↑</div><strong id="drop_title">{t["drop_title"]}</strong><p id="drop_p">{t["drop_p"]}</p><label class="choose" for="files" id="choose_btn">{t["choose_btn"]}</label><input class="vh" id="files" type="file" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.xls,.html,.htm,.epub,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.csv,.rtf,.odt,.ods,.odp" aria-describedby="file-hint"><span id="file-hint" class="vh">{t["file_hint"]}</span></div><ul id="list" class="files" aria-label="{t["file_list_aria"]}"></ul></section>
-<section class="section"><div class="head"><h2 id="out_fmt_h2">{t["out_fmt_h2"]}</h2><span class="hint" id="out_fmt_hint">{t["out_fmt_hint"]}</span></div><div class="options"><label class="format"><input type="radio" name="target" value="md" checked><span><span class="ext" id="fmt_md_ext">{t["fmt_md_ext"]}</span><span class="desc" id="fmt_md_desc">{t["fmt_md_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="html"><span><span class="ext" id="fmt_html_ext">{t["fmt_html_ext"]}</span><span class="desc" id="fmt_html_desc">{t["fmt_html_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="txt"><span><span class="ext" id="fmt_txt_ext">{t["fmt_txt_ext"]}</span><span class="desc" id="fmt_txt_desc">{t["fmt_txt_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="json"><span><span class="ext" id="fmt_json_ext">{t["fmt_json_ext"]}</span><span class="desc" id="fmt_json_desc">{t["fmt_json_desc"]}</span></span></label></div></section>
+<form id="form" class="workspace" enctype="multipart/form-data"><section class="section"><div class="head"><h2 id="choose_doc_h2">{t["choose_doc_h2"]}</h2><span class="hint" id="choose_doc_hint">{t["choose_doc_hint"]}</span></div><div id="drop" class="drop"><div class="upload" aria-hidden="true">↑</div><strong id="drop_title">{t["drop_title"]}</strong><p id="drop_p">{t["drop_p"]}</p><label class="choose" for="files" id="choose_btn">{t["choose_btn"]}</label><input class="vh" id="files" type="file" multiple accept=".pdf,.docx,.doc,.pptx,.ppt,.xlsx,.xls,.html,.htm,.epub,.md,.markdown,.txt,.png,.jpg,.jpeg,.webp,.csv,.rtf,.odt,.ods,.odp" aria-describedby="file-hint"><span id="file-hint" class="vh">{t["file_hint"]}</span></div><ul id="list" class="files" aria-label="{t["file_list_aria"]}"></ul><div class="inspect-row"><button type="button" id="inspect-btn" class="inspect-btn">{t["inspect_btn"]}</button></div><div id="inspect-box" class="inspect-box" hidden></div></section>
+<section class="section"><div class="head"><h2 id="out_fmt_h2">{t["out_fmt_h2"]}</h2><span class="hint" id="out_fmt_hint">{t["out_fmt_hint"]}</span></div><div class="options"><label class="format"><input type="radio" name="target" value="md" checked><span><span class="ext" id="fmt_md_ext">{t["fmt_md_ext"]}</span><span class="desc" id="fmt_md_desc">{t["fmt_md_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="html"><span><span class="ext" id="fmt_html_ext">{t["fmt_html_ext"]}</span><span class="desc" id="fmt_html_desc">{t["fmt_html_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="txt"><span><span class="ext" id="fmt_txt_ext">{t["fmt_txt_ext"]}</span><span class="desc" id="fmt_txt_desc">{t["fmt_txt_desc"]}</span></span></label><label class="format"><input type="radio" name="target" value="json"><span><span class="ext" id="fmt_json_ext">{t["fmt_json_ext"]}</span><span class="desc" id="fmt_json_desc">{t["fmt_json_desc"]}</span></span></label></div><label class="obsidian-row" id="obsidian-row"><input type="checkbox" id="obsidian" name="obsidian" value="true"><span><span id="obsidian_label">{t["obsidian_label"]}</span><span class="desc" id="obsidian_hint">{t["obsidian_hint"]}</span></span></label></section>
 {mode_section}
-<section id="preview-section" class="preview-section" style="display:none"><div class="head"><h2 id="preview-heading">{t["preview_heading"]}</h2><button type="button" id="copy-preview" class="copy-btn">{t["copy_btn"]}</button></div><div id="preview-frame-wrap" class="preview-frame-wrap" style="display:none"><iframe id="preview-frame" sandbox="" class="preview-frame" title="{preview_title}"></iframe></div><div id="preview-raw-wrap" class="preview-raw-wrap" style="display:none"><pre class="preview-pre"><code id="preview-code"></code></pre></div></section>
+<section id="preview-section" class="preview-section" style="display:none"><div class="head"><h2 id="preview-heading">{t["preview_heading"]}</h2><div class="preview-tools"><button type="button" id="preview-rendered" class="preview-toggle">{t["preview_rendered"]}</button><button type="button" id="preview-source" class="preview-toggle">{t["preview_source"]}</button><button type="button" id="download-again" class="download-again">{t["download_again"]}</button><button type="button" id="copy-preview" class="copy-btn">{t["copy_btn"]}</button></div></div><div id="preview-frame-wrap" class="preview-frame-wrap" style="display:none"><iframe id="preview-frame" sandbox="" class="preview-frame" title="{preview_title}"></iframe></div><div id="preview-raw-wrap" class="preview-raw-wrap" style="display:none"><pre class="preview-pre"><code id="preview-code"></code></pre></div></section>
+<section id="result-section" class="preview-section" style="display:none"><div class="head"><h2 id="result-heading">{t["result_heading"]}</h2><button type="button" id="download-zip-again" class="download-again">{t["download_zip_again"]}</button></div><ul id="result-files" class="files"></ul><div id="result-box" class="result-box"></div></section>
 <div class="actions"><button id="submit" class="submit" type="submit">{t["submit_btn"]}</button><button id="cancel" class="cancel" type="button" hidden>{t["cancel_btn"]}</button><button id="quit" class="quit" type="button">{t["quit_btn"]}</button><span class="privacy" id="privacy-note">{t["privacy_note"]}</span></div><p id="status" class="status" role="status" aria-live="polite"></p><ul id="warnings" class="warnings" hidden></ul><div id="coverage" class="coverage" hidden></div></form>
 <p class="lifecycle" id="lifecycle-note">{t["lifecycle_note"]}</p>
 <p class="footer" id="footer-text">{t["footer_text"]}</p></main>
 <script>
-const input=document.querySelector('#files'),list=document.querySelector('#list'),drop=document.querySelector('#drop'),form=document.querySelector('#form'),status=document.querySelector('#status'),warningsBox=document.querySelector('#warnings'),coverageBox=document.querySelector('#coverage'),button=document.querySelector('#submit'),cancelBtn=document.querySelector('#cancel'),quitBtn=document.querySelector('#quit'),langSelect=document.querySelector('#lang-select'),copyBtn=document.querySelector('#copy-preview'),previewSection=document.querySelector('#preview-section'),previewFrameWrap=document.querySelector('#preview-frame-wrap'),previewFrame=document.querySelector('#preview-frame'),previewRawWrap=document.querySelector('#preview-raw-wrap'),previewCode=document.querySelector('#preview-code');let selected=[];let currentPreviewText='';let lastWarnings=[];let currentJob=null;let currentAbort=null;
+const input=document.querySelector('#files'),list=document.querySelector('#list'),drop=document.querySelector('#drop'),form=document.querySelector('#form'),status=document.querySelector('#status'),warningsBox=document.querySelector('#warnings'),coverageBox=document.querySelector('#coverage'),button=document.querySelector('#submit'),cancelBtn=document.querySelector('#cancel'),quitBtn=document.querySelector('#quit'),langSelect=document.querySelector('#lang-select'),copyBtn=document.querySelector('#copy-preview'),previewSection=document.querySelector('#preview-section'),previewFrameWrap=document.querySelector('#preview-frame-wrap'),previewFrame=document.querySelector('#preview-frame'),previewRawWrap=document.querySelector('#preview-raw-wrap'),previewCode=document.querySelector('#preview-code'),inspectBtn=document.querySelector('#inspect-btn'),inspectBox=document.querySelector('#inspect-box'),obsidianBox=document.querySelector('#obsidian'),obsidianRow=document.querySelector('#obsidian-row'),previewRenderedBtn=document.querySelector('#preview-rendered'),previewSourceBtn=document.querySelector('#preview-source'),downloadAgainBtn=document.querySelector('#download-again'),downloadZipAgainBtn=document.querySelector('#download-zip-again'),resultSection=document.querySelector('#result-section'),resultFiles=document.querySelector('#result-files');
+let selected=[];let currentPreviewText='';let lastWarnings=[];let currentJob=null;let currentAbort=null;let timerId=null;let startedAt=0;let lastDownloadUrl=null;let lastDownloadName='converted-document';let lastInspect=null;let previewKind='';let markdownView='rendered';
 const I18N=JSON.parse(document.getElementById('i18n-data').textContent);let currentLang=document.documentElement.lang||'zh-TW';
 function t(k){{return (I18N[currentLang]&&I18N[currentLang][k])||(I18N['en']&&I18N['en'][k])||k}}
 function decodeWarnings(header){{if(!header)return[];try{{const raw=header.startsWith("UTF-8''")?decodeURIComponent(header.slice(7)):header;const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed.map(item=>String(item)).filter(item=>item.trim()):[]}}catch(e){{return[]}}}}
@@ -1244,13 +1538,148 @@ function size(n){{return n<1e6?(n/1e3).toFixed(0)+' KB':(n/1e6).toFixed(1)+' MB'
 function draw(){{list.replaceChildren();selected.forEach((file,i)=>{{const li=document.createElement('li');li.className='row';const icon=document.createElement('span');icon.className='file-icon';icon.textContent=(file.name.split('.').pop()||'FILE').slice(0,4).toUpperCase();icon.setAttribute('aria-hidden','true');const info=document.createElement('span');info.style.minWidth='0';const name=document.createElement('span');name.className='file-name';name.textContent=file.name;const meta=document.createElement('span');meta.className='file-size';meta.textContent=size(file.size);info.append(name,meta);const remove=document.createElement('button');remove.type='button';remove.className='remove';remove.textContent=t('remove_btn');remove.setAttribute('aria-label',t('remove_aria')+' '+file.name);remove.onclick=()=>{{selected.splice(i,1);draw()}};li.append(icon,info,remove);list.append(li)}})}}
 function add(files){{selected=selected.concat(Array.from(files)).slice(0,5);draw()}}input.addEventListener('change',e=>{{add(e.target.files);input.value=''}});['dragenter','dragover'].forEach(name=>drop.addEventListener(name,e=>{{e.preventDefault();drop.classList.add('drag')}}));['dragleave','drop'].forEach(name=>drop.addEventListener(name,e=>{{e.preventDefault();drop.classList.remove('drag')}}));drop.addEventListener('drop',e=>add(e.dataTransfer.files));
 function detectLanguage(){{let saved=null;try{{saved=localStorage.getItem('doc_conv_lang')}}catch(e){{}}if(saved&&I18N[saved])return saved;const nav=(navigator.languages&&navigator.languages[0])||navigator.language||'';const lower=nav.toLowerCase();const parts=lower.split(/[-_]/);if(parts[0]==='zh'){{if(parts.includes('hant'))return 'zh-TW';if(parts.includes('hans'))return 'zh-CN';if(['tw','hk','mo'].some(p=>parts.includes(p)))return 'zh-TW';return 'zh-CN'}}if(lower.startsWith('en'))return 'en';return 'en'}}
-function updateLanguage(lang,persist=true){{if(!I18N[lang])lang='en';currentLang=lang;if(persist){{try{{localStorage.setItem('doc_conv_lang',lang)}}catch(e){{}}}}document.documentElement.lang=lang;if(langSelect){{langSelect.value=lang;langSelect.setAttribute('aria-label',lang==='zh-TW'?'選擇語言':(lang==='zh-CN'?'选择语言':'Language selection'))}}if(previewFrame){{previewFrame.title=lang==='zh-TW'?'文件預覽':(lang==='zh-CN'?'文档预览':'Document Preview')}}const textIds=['app-title','brand-badge','eyebrow','hero-p','choose_doc_h2','choose_doc_hint','drop_title','drop_p','choose_btn','file-hint','out_fmt_h2','out_fmt_hint','fmt_md_ext','fmt_md_desc','fmt_html_ext','fmt_html_desc','fmt_txt_ext','fmt_txt_desc','fmt_json_ext','fmt_json_desc','preview-heading','copy-preview'];const keyMap={{'app-title':'app_title','brand-badge':'brand_badge','eyebrow':'eyebrow','hero-p':'hero_p','choose_doc_h2':'choose_doc_h2','choose_doc_hint':'choose_doc_hint','drop_title':'drop_title','drop_p':'drop_p','choose_btn':'choose_btn','file-hint':'file_hint','out_fmt_h2':'out_fmt_h2','out_fmt_hint':'out_fmt_hint','fmt_md_ext':'fmt_md_ext','fmt_md_desc':'fmt_md_desc','fmt_html_ext':'fmt_html_ext','fmt_html_desc':'fmt_html_desc','fmt_txt_ext':'fmt_txt_ext','fmt_txt_desc':'fmt_txt_desc','fmt_json_ext':'fmt_json_ext','fmt_json_desc':'fmt_json_desc','preview-heading':'preview_heading','copy-preview':'copy_btn'}};textIds.forEach(id=>{{const el=document.getElementById(id);if(el)el.textContent=t(keyMap[id])}});const heroH1=document.getElementById('hero-h1');if(heroH1)heroH1.innerHTML=t('hero_h1');const priv=document.getElementById('privacy-note');if(priv)priv.innerHTML=t('privacy_note');const footer=document.getElementById('footer-text');if(footer)footer.innerHTML=t('footer_text');const list=document.getElementById('list');if(list)list.setAttribute('aria-label',t('file_list_aria'));if(button&&!button.disabled)button.textContent=t('submit_btn');if(cancelBtn)cancelBtn.textContent=t('cancel_btn');if(quitBtn)quitBtn.textContent=t('quit_btn');const life=document.getElementById('lifecycle-note');if(life)life.textContent=t('lifecycle_note');if(lastWarnings.length)showWarnings(lastWarnings);draw()}}
+function currentTarget(){{const el=form.querySelector('[name=target]:checked');return el?el.value:'md'}}
+function syncObsidian(){{const md=currentTarget()==='md';if(obsidianRow)obsidianRow.hidden=!md;if(obsidianBox){{obsidianBox.disabled=!md;if(!md)obsidianBox.checked=false}}}}
+function convertingLabel(){{const seconds=Math.max(0,Math.floor((Date.now()-startedAt)/1000));return t('status_converting').replace('{{n}}',String(selected.length)).replace('{{s}}',String(seconds))}}
+function stopTimer(){{if(timerId){{clearInterval(timerId);timerId=null}}}}
+function startTimer(){{stopTimer();startedAt=Date.now();status.textContent=convertingLabel();timerId=setInterval(()=>{{status.textContent=convertingLabel()}},1000)}}
+function rememberDownload(blob,name){{if(lastDownloadUrl)URL.revokeObjectURL(lastDownloadUrl);lastDownloadUrl=URL.createObjectURL(blob);lastDownloadName=name||'converted-document'}}
+function triggerDownload(){{if(!lastDownloadUrl)return;const a=document.createElement('a');a.href=lastDownloadUrl;a.download=lastDownloadName;a.click()}}
+function escapeHtml(value){{return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}}
+function safeHref(url){{const trimmed=String(url||'').trim();return /^(https?:|mailto:)/i.test(trimmed)?trimmed:''}}
+function renderInline(text){{let out=text;out=out.replace(/`([^`]+)`/g,'<code>$1</code>');out=out.replace(/\\[([^\\]]+)\\]\\(([^)]+)\\)/g,(m,label,href)=>{{const safe=safeHref(href.replace(/&amp;/g,'&'));return safe?'<a href="'+escapeHtml(safe)+'" rel="noopener noreferrer">'+label+'</a>':label}});out=out.replace(/\\*\\*([^*]+)\\*\\*/g,'<strong>$1</strong>');out=out.replace(/__([^_]+)__/g,'<strong>$1</strong>');out=out.replace(/\\*([^*]+)\\*/g,'<em>$1</em>');out=out.replace(/_([^_]+)_/g,'<em>$1</em>');return out}}
+function renderMarkdown(src){{
+  const lines=String(src||'').replace(/\\r\\n/g,'\\n').split('\\n');
+  const html=[];let i=0;let inCode=false;let code=[];
+  const flushPara=(buf)=>{{if(buf.length)html.push('<p>'+renderInline(escapeHtml(buf.join(' ')))+'</p>')}};
+  let para=[];
+  while(i<lines.length){{
+    const line=lines[i];
+    if(line.startsWith('```')){{flushPara(para);para=[];if(inCode){{html.push('<pre><code>'+escapeHtml(code.join('\\n'))+'</code></pre>');code=[];inCode=false}}else{{inCode=true}}i++;continue}}
+    if(inCode){{code.push(line);i++;continue}}
+    if(/^\\s*\\|.+\\|\\s*$/.test(line) && i+1<lines.length && /^\\s*\\|?\\s*:?-+:?\\s*(\\|\\s*:?-+:?\\s*)+\\|?\\s*$/.test(lines[i+1])){{
+      flushPara(para);para=[];
+      const split=row=>row.replace(/^\\s*\\|/,'').replace(/\\|\\s*$/,'').split('|').map(cell=>cell.trim());
+      const headers=split(line);i+=2;const rows=[];
+      while(i<lines.length && /^\\s*\\|.+\\|\\s*$/.test(lines[i])){{rows.push(split(lines[i]));i++}}
+      html.push('<table><thead><tr>'+headers.map(h=>'<th>'+renderInline(escapeHtml(h))+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+renderInline(escapeHtml(c))+'</td>').join('')+'</tr>').join('')+'</tbody></table>');
+      continue;
+    }}
+    const heading=line.match(/^(#{{1,6}})\\s+(.*)$/);
+    if(heading){{flushPara(para);para=[];html.push('<h'+heading[1].length+'>'+renderInline(escapeHtml(heading[2]))+'</h'+heading[1].length+'>');i++;continue}}
+    if(/^\\s*([-*+]|\\d+\\.)\\s+/.test(line)){{
+      flushPara(para);para=[];
+      const ordered=/^\\s*\\d+\\.\\s+/.test(line);const tag=ordered?'ol':'ul';const items=[];
+      while(i<lines.length && /^\\s*([-*+]|\\d+\\.)\\s+/.test(lines[i])){{items.push('<li>'+renderInline(escapeHtml(lines[i].replace(/^\\s*([-*+]|\\d+\\.)\\s+/,'')))+'</li>');i++}}
+      html.push('<'+tag+'>'+items.join('')+'</'+tag+'>');continue;
+    }}
+    if(!line.trim()){{flushPara(para);para=[];i++;continue}}
+    para.push(line);i++;
+  }}
+  if(inCode)html.push('<pre><code>'+escapeHtml(code.join('\\n'))+'</code></pre>');
+  flushPara(para);
+  return html.join('');
+}}
+function markdownDocument(body){{return '<!doctype html><html><head><meta charset="utf-8"><style>body{{font:14px/1.55 sans-serif;padding:12px;color:#20252d}}pre{{background:#f5f6f8;padding:8px;overflow:auto}}code{{font-family:ui-monospace,monospace}}table{{border-collapse:collapse}}td,th{{border:1px solid #d9dee6;padding:4px 8px}}a{{color:#2864d7}}</style></head><body>'+body+'</body></html>'}}
+function showPreview(targetVal,text){{
+  currentPreviewText=text;previewKind=targetVal;previewSection.style.display='block';
+  const md=targetVal==='md';
+  if(previewRenderedBtn)previewRenderedBtn.hidden=!md;
+  if(previewSourceBtn)previewSourceBtn.hidden=!md;
+  if(targetVal==='html'){{previewFrameWrap.style.display='block';previewRawWrap.style.display='none';previewFrame.srcdoc=text;return}}
+  if(md && markdownView==='rendered'){{previewRawWrap.style.display='none';previewFrameWrap.style.display='block';previewFrame.srcdoc=markdownDocument(renderMarkdown(text));return}}
+  previewFrameWrap.style.display='none';previewRawWrap.style.display='block';previewCode.textContent=text;
+}}
+function showMultiResult(coverageHeader){{
+  if(!resultSection||!resultFiles)return;
+  resultFiles.replaceChildren();
+  let items=[];try{{items=decodeWarnings(coverageHeader).map(item=>JSON.parse(item))}}catch(e){{items=[]}}
+  selected.forEach((file,idx)=>{{
+    const li=document.createElement('li');li.className='row';
+    const name=document.createElement('span');name.className='file-name';name.textContent=file.name;
+    li.append(name);
+    const summary=items[idx];
+    if(summary){{const meta=document.createElement('span');meta.className='file-size';meta.textContent=(summary.total_pages||0)+' pages, '+(summary.pages_with_text_coverage||0)+' covered';li.append(meta)}}
+    resultFiles.append(li);
+  }});
+  resultSection.style.display='block';
+}}
+function renderInspect(payload){{
+  lastInspect=payload;if(!inspectBox)return;inspectBox.replaceChildren();
+  const heading=document.createElement('strong');heading.textContent=t('inspect_heading');inspectBox.append(heading);
+  (payload.files||[]).forEach(item=>{{
+    const line=document.createElement('div');
+    const pages=item.page_count==null?'':(' · '+t('inspect_pages')+' '+item.page_count+' · '+t('inspect_text_pages')+' '+(item.text_pages||0)+' · '+t('inspect_scanned_pages')+' '+(item.scanned_pages||0));
+    line.textContent=(item.filename||'')+' · '+(item.format||'')+pages+' · '+t('inspect_recommend')+' '+(item.recommended_mode||'')+' — '+(item.reason||'');
+    inspectBox.append(line);
+  }});
+  if(payload.recommended_mode && form.querySelector('[name=mode]')){{
+    const apply=document.createElement('button');apply.type='button';apply.className='apply-mode';apply.id='inspect-apply';apply.textContent=t('inspect_apply');
+    apply.onclick=()=>{{const radio=form.querySelector('[name=mode][value="'+payload.recommended_mode+'"]');if(radio)radio.checked=true}};
+    inspectBox.append(apply);
+  }}
+  inspectBox.hidden=false;inspectBox.classList.add('show');
+}}
+function updateLanguage(lang,persist=true){{if(!I18N[lang])lang='en';currentLang=lang;if(persist){{try{{localStorage.setItem('doc_conv_lang',lang)}}catch(e){{}}}}document.documentElement.lang=lang;if(langSelect){{langSelect.value=lang;langSelect.setAttribute('aria-label',lang==='zh-TW'?'選擇語言':(lang==='zh-CN'?'选择语言':'Language selection'))}}if(previewFrame){{previewFrame.title=lang==='zh-TW'?'文件預覽':(lang==='zh-CN'?'文档预览':'Document Preview')}}const textIds=['app-title','brand-badge','eyebrow','hero-p','choose_doc_h2','choose_doc_hint','drop_title','drop_p','choose_btn','file-hint','out_fmt_h2','out_fmt_hint','fmt_md_ext','fmt_md_desc','fmt_html_ext','fmt_html_desc','fmt_txt_ext','fmt_txt_desc','fmt_json_ext','fmt_json_desc','preview-heading','copy-preview','mode_h2','mode_hint','mode_fast','mode_balanced','mode_high','mode_fast_desc','mode_balanced_desc','mode_high_desc','obsidian_label','obsidian_hint','inspect-btn','preview-rendered','preview-source','download-again','download-zip-again','result-heading'];const keyMap={{'app-title':'app_title','brand-badge':'brand_badge','eyebrow':'eyebrow','hero-p':'hero_p','choose_doc_h2':'choose_doc_h2','choose_doc_hint':'choose_doc_hint','drop_title':'drop_title','drop_p':'drop_p','choose_btn':'choose_btn','file-hint':'file_hint','out_fmt_h2':'out_fmt_h2','out_fmt_hint':'out_fmt_hint','fmt_md_ext':'fmt_md_ext','fmt_md_desc':'fmt_md_desc','fmt_html_ext':'fmt_html_ext','fmt_html_desc':'fmt_html_desc','fmt_txt_ext':'fmt_txt_ext','fmt_txt_desc':'fmt_txt_desc','fmt_json_ext':'fmt_json_ext','fmt_json_desc':'fmt_json_desc','preview-heading':'preview_heading','copy-preview':'copy_btn','mode_h2':'mode_h2','mode_hint':'mode_hint','mode_fast':'mode_fast','mode_balanced':'mode_balanced','mode_high':'mode_high','mode_fast_desc':'mode_fast_desc','mode_balanced_desc':'mode_balanced_desc','mode_high_desc':'mode_high_desc','obsidian_label':'obsidian_label','obsidian_hint':'obsidian_hint','inspect-btn':'inspect_btn','preview-rendered':'preview_rendered','preview-source':'preview_source','download-again':'download_again','download-zip-again':'download_zip_again','result-heading':'result_heading'}};textIds.forEach(id=>{{const el=document.getElementById(id);if(el)el.textContent=t(keyMap[id])}});const heroH1=document.getElementById('hero-h1');if(heroH1)heroH1.innerHTML=t('hero_h1');const priv=document.getElementById('privacy-note');if(priv)priv.innerHTML=t('privacy_note');const footer=document.getElementById('footer-text');if(footer)footer.innerHTML=t('footer_text');const list=document.getElementById('list');if(list)list.setAttribute('aria-label',t('file_list_aria'));if(button&&!button.disabled)button.textContent=t('submit_btn');if(cancelBtn)cancelBtn.textContent=t('cancel_btn');if(quitBtn)quitBtn.textContent=t('quit_btn');const life=document.getElementById('lifecycle-note');if(life)life.textContent=t('lifecycle_note');if(lastWarnings.length)showWarnings(lastWarnings);if(lastInspect)renderInspect(lastInspect);draw()}}
 if(langSelect)langSelect.addEventListener('change',e=>updateLanguage(e.target.value));
 const detected=detectLanguage();if(detected&&detected!==currentLang&&!location.search.includes('lang='))updateLanguage(detected,false);
+form.querySelectorAll('[name=target]').forEach(el=>el.addEventListener('change',syncObsidian));syncObsidian();
 if(copyBtn)copyBtn.addEventListener('click',async()=>{{if(!currentPreviewText)return;try{{await navigator.clipboard.writeText(currentPreviewText);copyBtn.textContent=t('copied_btn');setTimeout(()=>{{copyBtn.textContent=t('copy_btn')}},2000)}}catch(err){{}}}});
-if(cancelBtn)cancelBtn.addEventListener('click',async()=>{{if(currentAbort)currentAbort.abort();if(currentJob){{const data=new FormData();data.append('job_id',currentJob);try{{await fetch('/cancel',{{method:'POST',headers:{{'Accept-Language':currentLang}},body:data}})}}catch(e){{}}}}status.textContent=t('status_cancelled');status.className='status show'}});
+if(previewRenderedBtn)previewRenderedBtn.addEventListener('click',()=>{{markdownView='rendered';if(previewKind==='md')showPreview('md',currentPreviewText)}});
+if(previewSourceBtn)previewSourceBtn.addEventListener('click',()=>{{markdownView='source';if(previewKind==='md')showPreview('md',currentPreviewText)}});
+if(downloadAgainBtn)downloadAgainBtn.addEventListener('click',triggerDownload);
+if(downloadZipAgainBtn)downloadZipAgainBtn.addEventListener('click',triggerDownload);
+if(inspectBtn)inspectBtn.addEventListener('click',async()=>{{
+  if(!selected.length){{status.textContent=t('status_need_file');status.className='status show error';return}}
+  if(selected.some(f=>f.size>24*1048576)){{status.textContent=t('status_single_limit');status.className='status show error';return}}
+  if(selected.reduce((n,f)=>n+f.size,0)>24*1048576){{status.textContent=t('status_total_limit');status.className='status show error';return}}
+  inspectBtn.disabled=true;status.textContent=t('inspect_busy');status.className='status show';
+  try{{
+    const data=new FormData();selected.forEach(file=>data.append('files',file));data.append('lang',currentLang);
+    const response=await fetch('/inspect',{{method:'POST',headers:{{'Accept-Language':currentLang}},body:data}});
+    if(!response.ok){{let detail=t('inspect_failed');try{{detail=(await response.json()).detail||detail}}catch{{}}throw new Error(detail)}}
+    renderInspect(await response.json());status.className='status';
+  }}catch(error){{status.textContent=error.message||t('inspect_failed');status.className='status show error'}}
+  finally{{inspectBtn.disabled=false}}
+}});
+if(cancelBtn)cancelBtn.addEventListener('click',async()=>{{stopTimer();if(currentAbort)currentAbort.abort();if(currentJob){{const data=new FormData();data.append('job_id',currentJob);try{{await fetch('/cancel',{{method:'POST',headers:{{'Accept-Language':currentLang}},body:data}})}}catch(e){{}}}}status.textContent=t('status_cancelled');status.className='status show'}});
 if(quitBtn)quitBtn.addEventListener('click',async()=>{{try{{await fetch('/quit',{{method:'POST',headers:{{'Accept-Language':currentLang}}}});status.textContent=t('lifecycle_note');status.className='status show'}}catch(e){{status.textContent=t('lifecycle_note');status.className='status show'}}}});
-form.addEventListener('submit',async e=>{{e.preventDefault();status.className='status';showWarnings([]);showCoverage(null);if(!selected.length){{status.textContent=t('status_need_file');status.classList.add('show','error');return}}if(selected.some(f=>f.size>24*1048576)){{status.textContent=t('status_single_limit');status.classList.add('show','error');return}}if(selected.reduce((n,f)=>n+f.size,0)>24*1048576){{status.textContent=t('status_total_limit');status.classList.add('show','error');return}}button.disabled=true;button.textContent=t('submitting_btn');if(cancelBtn)cancelBtn.hidden=false;status.textContent=t('status_processing');status.classList.add('show');currentJob=(crypto.randomUUID&&crypto.randomUUID())||String(Date.now());currentAbort=new AbortController();try{{const data=new FormData();selected.forEach(file=>data.append('files',file));const targetVal=form.querySelector('[name=target]:checked').value;data.append('target',targetVal);data.append('lang',currentLang);data.append('job_id',currentJob);const modeEl=form.querySelector('[name=mode]:checked');if(modeEl)data.append('mode',modeEl.value);const response=await fetch('/convert',{{method:'POST',headers:{{'Accept-Language':currentLang,'X-Conversion-Job':currentJob}},body:data,signal:currentAbort.signal}});if(!response.ok){{let detail=t('status_failed');try{{detail=(await response.json()).detail||detail}}catch{{}}throw new Error(detail)}}const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;const disposition=response.headers.get('content-disposition')||'';const encoded=disposition.match(/UTF-8''([^;]+)/i);const plain=disposition.match(/filename="([^"]+)"/);a.download=encoded?decodeURIComponent(encoded[1]):(plain?plain[1]:'converted-document');a.click();URL.revokeObjectURL(url);if(selected.length===1&&previewSection){{try{{const text=await blob.text();currentPreviewText=text;previewSection.style.display='block';if(targetVal==='html'){{previewFrameWrap.style.display='block';previewRawWrap.style.display='none';previewFrame.srcdoc=text}}else{{previewFrameWrap.style.display='none';previewRawWrap.style.display='block';previewCode.textContent=text}}}}catch(err){{}}}}const notes=(response.headers.get('x-conversion-notes')||'').split(',');const sep=currentLang==='en'?' ':'';status.textContent=t('status_done')+(notes.includes('model-free')?sep+t('note_model_free'):'')+(notes.includes('ocr')?sep+t('note_ocr'):'');status.classList.add('show');showWarnings(decodeWarnings(response.headers.get('x-conversion-warnings')));showCoverage(response.headers.get('x-conversion-coverage'))}}catch(error){{status.textContent=error.name==='AbortError'?t('status_cancelled'):error.message;status.classList.add('show','error');showWarnings([]);showCoverage(null)}}finally{{button.disabled=false;button.textContent=t('submit_btn');if(cancelBtn)cancelBtn.hidden=true;currentJob=null;currentAbort=null}}}});
+form.addEventListener('submit',async e=>{{
+  e.preventDefault();status.className='status';showWarnings([]);showCoverage(null);
+  if(previewSection)previewSection.style.display='none';if(resultSection)resultSection.style.display='none';
+  if(!selected.length){{status.textContent=t('status_need_file');status.classList.add('show','error');return}}
+  if(selected.some(f=>f.size>24*1048576)){{status.textContent=t('status_single_limit');status.classList.add('show','error');return}}
+  if(selected.reduce((n,f)=>n+f.size,0)>24*1048576){{status.textContent=t('status_total_limit');status.classList.add('show','error');return}}
+  button.disabled=true;button.textContent=t('submitting_btn');if(cancelBtn)cancelBtn.hidden=false;status.classList.add('show');startTimer();
+  currentJob=(crypto.randomUUID&&crypto.randomUUID())||String(Date.now());currentAbort=new AbortController();
+  try{{
+    const data=new FormData();selected.forEach(file=>data.append('files',file));
+    const targetVal=currentTarget();data.append('target',targetVal);data.append('lang',currentLang);data.append('job_id',currentJob);
+    const modeEl=form.querySelector('[name=mode]:checked');if(modeEl)data.append('mode',modeEl.value);
+    if(targetVal==='md'&&obsidianBox&&obsidianBox.checked)data.append('obsidian','true');
+    const response=await fetch('/convert',{{method:'POST',headers:{{'Accept-Language':currentLang,'X-Conversion-Job':currentJob}},body:data,signal:currentAbort.signal}});
+    if(!response.ok){{let detail=t('status_failed');try{{detail=(await response.json()).detail||detail}}catch{{}}throw new Error(detail)}}
+    const blob=await response.blob();
+    const disposition=response.headers.get('content-disposition')||'';
+    const encoded=disposition.match(/UTF-8''([^;]+)/i);const plain=disposition.match(/filename="([^"]+)"/);
+    const filename=encoded?decodeURIComponent(encoded[1]):(plain?plain[1]:'converted-document');
+    rememberDownload(blob,filename);triggerDownload();
+    if(selected.length===1&&previewSection){{
+      try{{showPreview(targetVal, await blob.text())}}catch(err){{}}
+    }}else if(selected.length>1){{showMultiResult(response.headers.get('x-conversion-coverage'))}}
+    const notes=(response.headers.get('x-conversion-notes')||'').split(',');const sep=currentLang==='en'?' ':'';
+    stopTimer();
+    status.textContent=t('status_done')+(notes.includes('model-free')?sep+t('note_model_free'):'')+(notes.includes('ocr')?sep+t('note_ocr'):'');
+    status.classList.add('show');
+    showWarnings(decodeWarnings(response.headers.get('x-conversion-warnings')));
+    showCoverage(response.headers.get('x-conversion-coverage'));
+  }}catch(error){{
+    stopTimer();
+    status.textContent=error.name==='AbortError'?t('status_cancelled'):error.message;status.classList.add('show','error');showWarnings([]);showCoverage(null);
+  }}finally{{
+    stopTimer();button.disabled=false;button.textContent=t('submit_btn');if(cancelBtn)cancelBtn.hidden=true;currentJob=null;currentAbort=null;
+  }}
+}});
 </script></body></html>'''
 
 
