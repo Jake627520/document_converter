@@ -135,6 +135,9 @@ RELEASE_PROFILE=pdf BUILD_PYTHON="$HOME/.local/bin/python3.12" \
 Use `RELEASE_PROFILE=office-ocr` and another output directory for the
 `office-ocr` profile, or leave `RELEASE_PROFILE` out for the `text` profile. The full build and
 acceptance procedure is in [`docs-release/macos.md`](docs-release/macos.md).
+The v0.3.0 checklist is in [`docs-release/RELEASE_CHECKLIST.md`](docs-release/RELEASE_CHECKLIST.md).
+Candidates stay ad-hoc signed for local use; Developer ID signing and Apple
+notarization are not planned.
 
 ## 3. From source (developers)
 
@@ -232,9 +235,16 @@ files, 24 MiB (about 25 MB) each and in total, 25 MiB (about 26 MB) per request.
 engine selection, so it uses whichever engines are installed — Marker and
 MinerU included — but it never installs one.
 
+The 0.3.0 workbench inspects each upload, recommends a conversion mode, and
+reports per-page progress through `GET /status/{job_id}`. After conversion you
+can preview Markdown, copy it, download one file from a batch, compare a PDF
+beside the preview, keep those choices in `localStorage`, opt in to OCR
+cleanup, and export an Obsidian-ready ZIP.
+
 ### Command line
 
 ```bash
+document-converter --version
 document-converter convert paper.pdf --to md
 document-converter convert paper.pdf --to md --to html --to json --to txt
 document-converter convert ./documents --to md --output ./converted
@@ -242,9 +252,13 @@ document-converter inspect paper.pdf
 document-converter list-engines
 document-converter convert paper.pdf --to md --mode fast
 document-converter convert paper.pdf --to md --mode high-fidelity
+document-converter convert paper.pdf --to md --frontmatter
 document-converter convert paper.pdf --to md --obsidian --images referenced
+document-converter convert paper.pdf --to md --clean-ocr
 document-converter mcp
 ```
+
+`document-converter --version` prints `0.3.0`.
 
 `inspect` reports whether a PDF has a text layer. After conversion, read the
 warnings. A written file can still have OCR mistakes, missing pages, or a
@@ -464,8 +478,10 @@ To run the tests and the checks this project runs on itself:
 pip install -e ".[dev,web,docling]"
 bash scripts/local-ci.sh --fast
 python -m pytest
+FORCE_COLOR=1 python -m pytest
 document-converter --help
 document-converter list-engines
+python -m benchmarks.score_layout_cleanup
 python3 scripts/packaging/audit_notices.py --profile pdf   # needs network
 ```
 
@@ -487,7 +503,9 @@ verification path is `scripts/local-ci.sh --fast`. See
 [OCR and PDF conversion quality](docs/ocr-quality.md).
 
 Building the macOS app needs an Apple Silicon Mac; see
-[`docs-release/macos.md`](docs-release/macos.md).
+[`docs-release/macos.md`](docs-release/macos.md). The v0.3.0 verification
+checklist, including unsigned local candidate checks, is in
+[`docs-release/RELEASE_CHECKLIST.md`](docs-release/RELEASE_CHECKLIST.md).
 
 ## 5. Your documents
 

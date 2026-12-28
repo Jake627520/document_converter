@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import tempfile
 import unittest
 import zipfile
@@ -261,7 +262,8 @@ class CliVersionTests(unittest.TestCase):
     def test_version_flag_prints_package_version(self):
         from document_converter import __version__
 
-        result = CliRunner().invoke(cli_app, ["--version"])
-        self.assertEqual(result.exit_code, 0, result.output)
-        self.assertEqual(result.output.strip(), "0.3.0")
+        result = CliRunner().invoke(cli_app, ["--version"], env={"NO_COLOR": "1", "TERM": "dumb"})
+        output = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", result.output or "")
+        self.assertEqual(result.exit_code, 0, output)
+        self.assertEqual(output.strip(), "0.3.0")
         self.assertEqual(__version__, "0.3.0")

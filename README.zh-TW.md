@@ -119,7 +119,9 @@ RELEASE_PROFILE=pdf BUILD_PYTHON="$HOME/.local/bin/python3.12" \
 ```
 
 改成 `RELEASE_PROFILE=office-ocr`（並換一個輸出目錄）就是建置 `office-ocr` 版；拿掉 `RELEASE_PROFILE` 就是建置 `text` 版。完整的建置與驗收流程請見
-[`docs-release/macos.md`](docs-release/macos.md)。
+[`docs-release/macos.md`](docs-release/macos.md)。v0.3.0 清單見
+[`docs-release/RELEASE_CHECKLIST.md`](docs-release/RELEASE_CHECKLIST.md)。
+候選包維持 ad-hoc 簽章，僅供本機使用；不規劃 Developer ID 簽章或 Apple notarization。
 
 ## 3. 從原始碼執行（開發者）
 
@@ -193,19 +195,28 @@ document-converter web             # http://127.0.0.1:8765 ; --port 8766 for ano
 各 24 MiB（約 25 MB）、單次請求 25 MiB（約 26 MB）。它使用與 CLI 相同的 `auto` 引擎選擇，所以會用到已安裝的
 任何引擎（包括 Marker 與 MinerU），但不會替你安裝任何引擎。
 
+0.3.0 工作台會檢查每個上傳檔、建議轉換模式，並透過 `GET /status/{job_id}`
+回報逐頁進度。轉換後可以預覽 Markdown、一鍵複製、從批次結果下載單一檔案、
+把 PDF 與預覽並排對照、把這些選擇存在 `localStorage`、選擇啟用 OCR 清理，
+以及匯出可供 Obsidian 使用的 ZIP。
+
 ### 命令列
 
 ```bash
+document-converter --version
 document-converter convert paper.pdf --to md
 document-converter convert paper.pdf --to md --to html --to json --to txt
 document-converter convert ./documents --to md --output ./converted
 document-converter inspect paper.pdf
 document-converter list-engines
 document-converter convert paper.pdf --to md --mode fast
+document-converter convert paper.pdf --to md --frontmatter
 document-converter convert paper.pdf --to md --obsidian --images referenced
+document-converter convert paper.pdf --to md --clean-ocr
 document-converter mcp
 ```
 
+`document-converter --version` 會印出 `0.3.0`。
 `inspect` 會回報 PDF 是否有文字層。轉換後請閱讀警告。寫出的檔案仍可能有 OCR 錯誤、缺頁，或被攤平的表格。如何判斷輸出，見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 指定引擎：
@@ -370,8 +381,10 @@ document-converter web
 pip install -e ".[dev,web,docling]"
 bash scripts/local-ci.sh --fast
 python -m pytest
+FORCE_COLOR=1 python -m pytest
 document-converter --help
 document-converter list-engines
+python -m benchmarks.score_layout_cleanup
 python3 scripts/packaging/audit_notices.py --profile pdf   # 需要網路
 ```
 
@@ -384,7 +397,8 @@ python3 scripts/packaging/audit_notices.py --profile pdf   # 需要網路
 GitHub 仍有 Linux、Windows、macOS 與 Docling 模型的 Test & Coverage job。當時在 `main` 的 `24ae0eb`，有幾個 job 因環境原因失敗（缺少 CJK 字型、未安裝 Docling、模型快取缺失且對外流量關閉、macOS 缺少 `docling-parse`）。這些失敗已由 pull request #47 修好。在 `main` 的 `a964672`，所有 Test & Coverage job 與 Security & License Audit 都通過。本機驗證路徑是 `scripts/local-ci.sh --fast`。見[OCR 與 PDF 轉換品質](docs/ocr-quality.zh-TW.md)。
 
 打包 macOS App 需要 Apple Silicon Mac，流程見
-[`docs-release/macos.md`](docs-release/macos.md)。
+[`docs-release/macos.md`](docs-release/macos.md)。v0.3.0 驗證清單（含未簽署的本機候選包檢查）見
+[`docs-release/RELEASE_CHECKLIST.md`](docs-release/RELEASE_CHECKLIST.md)。
 
 ## 5. 你的文件
 
