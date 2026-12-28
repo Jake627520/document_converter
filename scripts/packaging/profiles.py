@@ -249,6 +249,7 @@ OFFICE_OCR = Profile(
         "document_converter.pdf.page_merger",
         "document_converter.pdf.page_router",
         "document_converter.pdf.ocr_recovery",
+        "document_converter.pdf.layout_reconstructor",
         "docling.pipeline.simple_pipeline",
         "docling.backend.msword_backend",
         "docling.backend.mspowerpoint_backend",
@@ -268,12 +269,13 @@ OFFICE_OCR = Profile(
         "pdf/page_analyzer.py",
         "pdf/page_merger.py",
         "pdf/page_router.py",
+        "pdf/layout_reconstructor.py",
     ],
     candidate_notice=(
         "Local test candidate only. Word, PowerPoint and Excel (.docx .pptx .xlsx), PDF, images\n"
         "(.png .jpg .jpeg .webp), Markdown and UTF-8 text to Markdown/HTML/text.\n"
         "Apple Silicon macOS only. Scanned PDFs and images are read with the OCR built into macOS\n"
-        "(Apple's Vision framework): paragraphs only, no heading levels or tables, and it can be wrong.\n"
+        "(Apple's Vision framework): heuristic layout reconstruction, not a layout model, and it can be wrong.\n"
         "No model weights, no model downloads, no deep-learning runtime.\n"
         "No Developer ID signing or notarization; no distribution approval.\n"
         "Closing the browser does not stop the app; use Quit local server on the page, or quit Document Converter in Activity Monitor.\n"

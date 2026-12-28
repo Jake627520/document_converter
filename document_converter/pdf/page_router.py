@@ -286,7 +286,19 @@ def route_pdf_pages(
     fallback_attempts = validate_max_fallback_attempts(max_ocr_fallback_attempts)
 
     results: list[PageResult] = []
+    total_pages = len(page_profiles)
+    try:
+        from document_converter.conversion_control import report_progress
+    except Exception:
+        report_progress = None  # type: ignore[assignment]
+
     for profile in page_profiles:
+        if report_progress is not None:
+            report_progress(
+                stage="pdf-pages",
+                current_page=profile.page_number,
+                total_pages=total_pages,
+            )
         route = plan_page_route(profile)
         warnings = list(profile.warnings)
 

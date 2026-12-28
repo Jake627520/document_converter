@@ -37,14 +37,19 @@ def on_platform(name):
     return patch.object(apple_vision_engine, "sys", SimpleNamespace(platform=name))
 
 
-def observation(text, top, height=0.02):
+def observation(text, top, height=0.02, x=0.1, width=0.5):
     """A recognized line as Vision reports it: its box measured from the bottom left."""
     box = SimpleNamespace(
-        origin=SimpleNamespace(x=0.1, y=1.0 - top - height),
-        size=SimpleNamespace(width=0.5, height=height),
+        origin=SimpleNamespace(x=x, y=1.0 - top - height),
+        size=SimpleNamespace(width=width, height=height),
     )
     candidate = SimpleNamespace(string=lambda: text)
     return SimpleNamespace(boundingBox=lambda: box, topCandidates_=lambda n: [candidate])
+
+
+def observation_without_box(text):
+    candidate = SimpleNamespace(string=lambda: text)
+    return SimpleNamespace(topCandidates_=lambda n: [candidate])
 
 
 class FakeVision:
@@ -138,6 +143,8 @@ class AdapterTests(unittest.TestCase):
         self.assertEqual(result.text, result.markdown)
         self.assertIsNone(result.json_text)
         self.assertEqual(result.warnings, [QUALITY_WARNING])
+        self.assertIn("heuristic layout reconstruction", QUALITY_WARNING)
+        self.assertIn("not a deep-learning layout model", QUALITY_WARNING)
         self.assertEqual(vision.images, [(400, 200)])
         self.assertEqual(vision.level, 0)
         self.assertTrue(vision.correction)
@@ -171,6 +178,28 @@ class AdapterTests(unittest.TestCase):
         for width, height in vision.images:
             self.assertAlmostEqual(width, 2550, delta=2)
             self.assertAlmostEqual(height, 3300, delta=2)
+
+    def test_layout_reconstruction_reads_two_columns_after_a_full_width_title(self):
+        source = self.tmp / "columns.png"
+        Image.new("RGB", (400, 400), "white").save(source)
+        vision = FakeVision([[
+            observation("Annual Report", 0.05, 0.035, x=0.10, width=0.80),
+            observation("Left column starts here", 0.16, x=0.08, width=0.34),
+            observation("Right column starts here", 0.16, x=0.56, width=0.34),
+            observation("and continues on the left.", 0.19, x=0.08, width=0.34),
+            observation("and continues on the right.", 0.19, x=0.56, width=0.34),
+        ]])
+        markdown = self.convert(source, vision).markdown
+        self.assertLess(markdown.index("Left column starts here"), markdown.index("Right column starts here"))
+        self.assertLess(markdown.index("and continues on the left."), markdown.index("Right column starts here"))
+
+    def test_missing_bounding_boxes_fall_back_to_paragraphs(self):
+        source = self.tmp / "nobox.png"
+        Image.new("RGB", (200, 80), "white").save(source)
+        vision = FakeVision([[observation_without_box("First line"), observation_without_box("Second line")]])
+        result = self.convert(source, vision)
+        self.assertIn("First line", result.markdown)
+        self.assertIn("Second line", result.markdown)
 
     def test_nothing_recognized_is_reported_not_returned_empty(self):
         source = self.tmp / "blank.png"
