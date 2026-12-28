@@ -35,6 +35,8 @@ RELEASE_PROFILE=office-ocr BUILD_PYTHON="$HOME/.local/bin/python3.12" sh scripts
 該 lock 由 PyPI metadata 針對 CPython 3.12 / macOS arm64 產生；若 `uv pip sync` 回報
 hash 不符，請在 Mac 上重新產生（指令寫在 lock 檔開頭）。
 
+v0.3.0 的完整驗證清單見 [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md)。候選包維持 ad-hoc 簽章，僅供本機使用；不規劃 Developer ID 簽章或 Apple notarization。
+
 建置後的驗收：
 
 ```sh

@@ -15,7 +15,7 @@ from document_converter.cli import app
 # `--to` across ANSI escapes (`-\x1b[0m\x1b[1;36m-to`). Disable color and
 # strip any remaining sequences so assertions stay deterministic.
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
-_CLI_ENV = {"NO_COLOR": "1", "TERM": "dumb", "FORCE_COLOR": "0"}
+_CLI_ENV = {"NO_COLOR": "1", "TERM": "dumb"}
 
 
 def plain_cli_output(text: str) -> str:

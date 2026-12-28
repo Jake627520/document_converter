@@ -24,7 +24,7 @@ from document_converter.writer import write_result
 from pdf_samples import write_text_pdf
 
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
-_CLI_ENV = {"NO_COLOR": "1", "TERM": "dumb", "FORCE_COLOR": "0"}
+_CLI_ENV = {"NO_COLOR": "1", "TERM": "dumb"}
 
 
 def plain_cli_output(text: str) -> str:

@@ -18,6 +18,8 @@ Use this skill when the user asks to convert one or more documents between sourc
 - Use `docling-office` for Word, PowerPoint and Excel where only Docling's model-free readers are installed, and `apple-vision` on macOS for scans and photos when no model-based OCR can run.
 
 ## Commands
+`document-converter --version` prints the package version (`0.3.0`).
+
 ```bash
 document-converter convert INPUT --to md
 document-converter convert INPUT --to html
@@ -41,6 +43,8 @@ document-converter list-engines
 document-converter web --port 8765
 document-converter mcp
 ```
+
+The local workbench (`document-converter web`) inspects uploads, shows per-page progress, previews Markdown beside a PDF, copies Markdown, stores preferences in `localStorage`, and can export an Obsidian-ready ZIP.
 
 ## Engine policy
 1. `auto` with `--mode balanced` (the default): Docling first.

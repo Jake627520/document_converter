@@ -47,7 +47,66 @@ UVICORN_HIDDEN = [
     "uvicorn.lifespan.off",
     "document_converter.obsidian_export",
     "document_converter.pdf.ocr_cleanup",
+    # writer.py and web_app.py import these inside functions, so a frozen
+    # analysis can miss them unless they are named here.
+    "document_converter.frontmatter",
+    "document_converter.conversion_control",
+    "document_converter.coverage",
+    "document_converter.limits",
 ]
+
+# Source-package modules that no macOS profile freezes. Each reason is part of
+# the packaging contract: a new module must be added to a profile or listed here.
+CLI_ONLY_MODULES = {
+    "cli.py": "Frozen apps have no command line; the launcher starts the web workbench.",
+    "mcp_server.py": "The local stdio MCP server is a CLI subcommand, not part of the packaged app.",
+    "watcher.py": "Watch mode is a CLI batch feature.",
+    "pipeline.py": "Every profile excludes document_converter.pipeline; the packaged workbench converts through web_app.",
+    "detector.py": "Every profile excludes document_converter.detector; frozen inspect uses pdf.page_analyzer.",
+    "modes.py": "Engine-mode routing is used by the CLI pipeline and the MCP server.",
+    "engines/command_engine.py": "Marker and MinerU stay optional source-install engines and are forbidden in every profile.",
+}
+
+TEXT_EXCLUDED_MODULES = {
+    **CLI_ONLY_MODULES,
+    "engine_isolation.py": "The text profile freezes no engine runner.",
+    "engine_watchdog.py": "The text profile freezes no engine runner.",
+    "engine_worker.py": "The text profile freezes no engine runner.",
+    "engines/__init__.py": "The text profile excludes document_converter.engines.",
+    "engines/apple_vision_engine.py": "The text profile excludes document_converter.engines.",
+    "engines/base.py": "The text profile excludes document_converter.engines.",
+    "engines/docling_engine.py": "The text profile excludes document_converter.engines.",
+    "engines/docling_native_engine.py": "The text profile excludes document_converter.engines.",
+    "engines/docling_office_engine.py": "The text profile excludes document_converter.engines.",
+    "engines/orientation.py": "The text profile excludes document_converter.engines.",
+    "engines/text_direct_engine.py": "The text release reads UTF-8 directly and never imports engine adapters.",
+    "pdf/hybrid_coverage.py": "The text profile accepts Markdown and UTF-8 text only.",
+    "pdf/layout.py": "The text profile accepts Markdown and UTF-8 text only.",
+    "pdf/layout_reconstructor.py": "The text profile accepts Markdown and UTF-8 text only.",
+    "pdf/ocr_recovery.py": "The text profile accepts Markdown and UTF-8 text only.",
+    "pdf/page_analyzer.py": "The text profile accepts Markdown and UTF-8 text only.",
+    "pdf/page_merger.py": "The text profile accepts Markdown and UTF-8 text only.",
+    "pdf/page_router.py": "The text profile accepts Markdown and UTF-8 text only.",
+    "pdf/quality.py": "The text profile accepts Markdown and UTF-8 text only.",
+}
+
+PDF_EXCLUDED_MODULES = {
+    **CLI_ONLY_MODULES,
+    "pdf/hybrid_coverage.py": "Hybrid page coverage and Apple Vision OCR belong to the office-ocr profile.",
+    "pdf/layout_reconstructor.py": "Heuristic OCR layout reconstruction runs only in the office-ocr profile.",
+    "pdf/ocr_recovery.py": "OCR recovery belongs to the office-ocr profile.",
+    "pdf/page_merger.py": "Page merging for hybrid OCR belongs to the office-ocr profile.",
+    "pdf/page_router.py": "Per-page OCR routing belongs to the office-ocr profile.",
+    "pdf/quality.py": "The pdf profile converts with docling-native and does not run hybrid page coverage.",
+}
+
+OFFICE_OCR_EXCLUDED_MODULES = dict(CLI_ONLY_MODULES)
+
+PROFILE_MODULE_ALLOWLIST = {
+    "text": TEXT_EXCLUDED_MODULES,
+    "pdf": PDF_EXCLUDED_MODULES,
+    "office-ocr": OFFICE_OCR_EXCLUDED_MODULES,
+}
 
 # The reviewed text-only exclusion list, unchanged. The first fifteen entries are
 # also rejected if they turn up in the frozen inventory.
@@ -186,7 +245,14 @@ PDF = Profile(
     # app needs their distribution metadata as well as the module tree.
     hidden_imports=[
         *UVICORN_HIDDEN,
+        "document_converter.engines.docling_engine",
         "document_converter.engines.docling_native_engine",
+        "document_converter.engines.docling_office_engine",
+        "document_converter.engines.apple_vision_engine",
+        "document_converter.engines.text_direct_engine",
+        "document_converter.engines.orientation",
+        "document_converter.pdf.layout",
+        "document_converter.pdf.page_analyzer",
         "docling.document_converter",
         "docling.datamodel.base_models",
         "docling.datamodel.pipeline_options",
@@ -214,9 +280,15 @@ PDF = Profile(
         "engines/base.py",
         "engines/docling_engine.py",
         "engines/docling_native_engine.py",
+        "engines/docling_office_engine.py",
+        "engines/apple_vision_engine.py",
+        "engines/text_direct_engine.py",
+        "engines/orientation.py",
         "engine_watchdog.py",
         "engine_isolation.py",
         "engine_worker.py",
+        "pdf/layout.py",
+        "pdf/page_analyzer.py",
     ],
     candidate_notice=(
         "Local test candidate only. Text-layer PDF, Markdown and UTF-8 text to Markdown/HTML.\n"
@@ -249,13 +321,17 @@ OFFICE_OCR = Profile(
         *PDF.hidden_imports,
         "document_converter.engines.docling_office_engine",
         "document_converter.engines.apple_vision_engine",
+        "document_converter.engines.text_direct_engine",
+        "document_converter.engines.orientation",
         "document_converter.pdf.hybrid_coverage",
         "document_converter.pdf.page_analyzer",
         "document_converter.pdf.page_merger",
         "document_converter.pdf.page_router",
         "document_converter.pdf.ocr_recovery",
+        "document_converter.pdf.layout",
         "document_converter.pdf.layout_reconstructor",
         "document_converter.pdf.ocr_cleanup",
+        "document_converter.pdf.quality",
         "docling.pipeline.simple_pipeline",
         "docling.backend.msword_backend",
         "docling.backend.mspowerpoint_backend",
@@ -269,14 +345,18 @@ OFFICE_OCR = Profile(
         *PDF.sources,
         "engines/docling_office_engine.py",
         "engines/apple_vision_engine.py",
+        "engines/text_direct_engine.py",
+        "engines/orientation.py",
         "pdf/__init__.py",
         "pdf/hybrid_coverage.py",
         "pdf/ocr_recovery.py",
         "pdf/page_analyzer.py",
         "pdf/page_merger.py",
         "pdf/page_router.py",
+        "pdf/layout.py",
         "pdf/layout_reconstructor.py",
         "pdf/ocr_cleanup.py",
+        "pdf/quality.py",
     ],
     candidate_notice=(
         "Local test candidate only. Word, PowerPoint and Excel (.docx .pptx .xlsx), PDF, images\n"
