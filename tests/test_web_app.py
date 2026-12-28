@@ -1052,6 +1052,8 @@ class CspAndResponseHeaderTests(TestCase):
         self.assertIn("connect-src 'self'", csp)
         self.assertIn("frame-ancestors 'none'", csp)
         self.assertIn("frame-src 'self' blob: data:", csp)
+        self.assertIn("child-src 'self' blob:", csp)
+        self.assertNotIn("unsafe-eval", csp)
         self.assertEqual(response.headers.get("x-content-type-options"), "nosniff")
         self.assertEqual(response.headers.get("x-frame-options"), "DENY")
         self.assertEqual(response.headers.get("referrer-policy"), "no-referrer")

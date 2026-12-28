@@ -77,9 +77,10 @@ accepted by the `text` or `pdf` profile.
 
 The `office-ocr` profile reads a PDF's text layer first and hands a page-image
 PDF, or an image, to macOS's own text recognition (Apple's Vision framework,
-the recognizer Photos uses to select text in a picture). Recognized text comes
-back as paragraphs, without heading levels or tables, and the page says it
-should be checked. A PDF that mixes text pages with scanned pages is read from
+the recognizer Photos uses to select text in a picture). Recognized text is
+rebuilt with heuristic layout reconstruction for reading order, conservative
+headings, and aligned tables; this is not a deep-learning layout model, and
+the page says the result should be checked. A PDF that mixes text pages with scanned pages is read from
 its text layer only, so its scanned pages are left out. Word, PowerPoint and Excel keep their headings, lists and
 tables. Older `.doc`, `.ppt` and `.xls` are not accepted.
 
@@ -328,13 +329,15 @@ are supported, and `auto` picks whichever is installed:
 | Install | `pip install -e ".[docling]"` | `pip install -e ".[apple-vision]"` |
 | Runs on | macOS, Linux, Windows | macOS only |
 | Downloads | Layout model from Hugging Face, OCR model (RapidOCR) on first use | Nothing: the recognizer is part of macOS |
-| Gives back | Headings, tables and reading order | Paragraphs only |
+| Gives back | Headings, tables and reading order | Heuristic reading order, headings, and conservative tables |
 | Languages | RapidOCR's Chinese and English model | Traditional Chinese, Simplified Chinese, English |
 
 `apple-vision` uses Apple's Vision framework, the same recognizer that lets
 Photos select text in a picture. It renders each PDF page at 300 dpi, reads
-it, and rebuilds paragraphs from the gaps between lines. Every conversion
-carries a warning that the text was recognized and should be checked. Before
+it, and rebuilds reading order, conservative headings, and aligned tables from
+the OCR boxes with local heuristics. Every conversion carries a warning that
+the text was recognized, that the layout step is not a deep-learning model,
+and that the result should be checked. Before
 Docling OCR, this project rotates 180-degree upside-down scanned pages and
 photos upright. GitHub still defines a Linux job that reads a drawn English
 and Traditional Chinese page back through Docling's models, and a macOS job

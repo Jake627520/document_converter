@@ -55,7 +55,8 @@ place it after the full Docling engine.
 ### Requirement: Recognize text with the OCR macOS ships
 An OCR adapter MAY use Apple's Vision framework, which is part of macOS, to read
 scanned PDFs and images without downloading a model. It MUST report that the
-text was recognized and carries no heading levels or tables, and MUST say so
+text was recognized and rebuilt with heuristic layout reconstruction rather
+than a deep-learning layout model, and MUST say so
 before reading anything when it runs outside macOS or without the binding.
 Automatic engine selection MUST try it after the model-based OCR engines and
 MUST NOT use it for a PDF that has a text layer.

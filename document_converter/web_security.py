@@ -24,7 +24,8 @@ CSP_DIRECTIVES = (
     "base-uri 'none'; "
     "form-action 'self'; "
     "frame-ancestors 'none'; "
-    "frame-src 'self' blob: data:;"
+    "frame-src 'self' blob: data:; "
+    "child-src 'self' blob:;"
 )
 
 SECURITY_HEADERS = {

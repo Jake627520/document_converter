@@ -145,6 +145,8 @@ class CspAndI18nSecurityTests(TestCase):
         self.assertIn("form-action 'self'", csp)
         self.assertIn("frame-ancestors 'none'", csp)
         self.assertIn("frame-src 'self' blob: data:", csp)
+        self.assertIn("child-src 'self' blob:", csp)
+        self.assertNotIn("unsafe-eval", csp)
 
     def test_locale_normalization_and_fallback(self):
         self.assertEqual(SUPPORTED_LOCALES, {"en", "zh-TW", "zh-CN"})

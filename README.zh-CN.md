@@ -76,8 +76,7 @@ Markdown 和文本文件是直接读取的，而 `text` 版应用完全不包含
 应用会明确告诉你，而不是返回一个空文件。`text` 和 `pdf` 版都不接受 Office 文档和图片。
 
 `office-ocr` 版会先读取 PDF 的文字层；只有图片的 PDF 和图片文件，交给 macOS 自带的文字识别
-（Apple 的 Vision 框架，也就是「照片」App 能选取图中文字的那套识别器）。识别结果只有段落，
-不还原标题层级与表格，网页也会提醒你核对。同一份 PDF 若既有文字页又有扫描页，只会读取文字层，扫描页不会被识别。Word、PowerPoint、Excel 会保留标题、列表与表格。
+（Apple 的 Vision 框架，也就是「照片」App 能选取图中文字的那套识别器）。识别结果会以启发式规则还原阅读顺序、保守标题与对齐表格；这不是深度学习版面模型，网页也会提醒你核对。同一份 PDF 若既有文字页又有扫描页，只会读取文字层，扫描页不会被识别。Word、PowerPoint、Excel 会保留标题、列表与表格。
 不接受旧版 `.doc`、`.ppt`、`.xls`。
 
 ### 打开应用
@@ -273,12 +272,12 @@ Docling 时，`auto` 会使用它。文档中的图片仍保留为图片，不�
 | 安装 | `pip install -e ".[docling]"` | `pip install -e ".[apple-vision]"` |
 | 可用平台 | macOS、Linux、Windows | 仅 macOS |
 | 需要下载 | 首次使用时下载版面模型（Hugging Face）与 OCR 模型（RapidOCR） | 不需要：识别器是 macOS 自带的 |
-| 输出 | 标题、表格与阅读顺序 | 仅段落 |
+| 输出 | 标题、表格与阅读顺序 | 启发式阅读顺序、标题与保守表格 |
 | 语言 | RapidOCR 的中英文模型 | 繁体中文、简体中文、英文 |
 
 `apple-vision` 使用 Apple 的 Vision 框架，也就是「照片」App 能选取图中文字的那套识别器。
-它把 PDF 每一页以 300 dpi 渲染成图片后识别，再根据行与行之间的距离组回段落。
-每次转换都会附上警告，提醒文字是识别出来的、使用前请核对。Docling OCR 之前，本项目会把 180 度上下颠倒的扫描页与照片转正。GitHub 仍定义一个 Linux job，用 Docling 模型读回一页画有英文与繁体中文的页面，以及一个 macOS job，用 Vision 读回同一页。当时在 `main` 的 `24ae0eb`，Linux 模型 job 通过。macOS job 的 Vision 读回步骤通过，之后的整套测试因缺少 `docling-parse` 失败。pull request #47 合并后（`main` 的 `a964672`），这些 job 通过。本地 `scripts/local-ci.sh --fast` 的 Stage 1b 会跑 `tests/test_docling_ocr_models.py`。这台 Mac 上 `apple-vision` 为 `not detected`，因为缺少 Vision 与 objc，所以本 README 不引用 Apple Vision 准确率。CJK 扫描请用 CER 判断。细节见[OCR 与 PDF 转换质量](docs/ocr-quality.zh-CN.md)。
+它把 PDF 每一页以 300 dpi 渲染成图片后识别，再根据 OCR 框线以启发式规则还原阅读顺序、保守标题与对齐表格。
+每次转换都会附上警告，提醒文字是识别出来的、版面还原不是深度学习模型、使用前请核对。Docling OCR 之前，本项目会把 180 度上下颠倒的扫描页与照片转正。GitHub 仍定义一个 Linux job，用 Docling 模型读回一页画有英文与繁体中文的页面，以及一个 macOS job，用 Vision 读回同一页。当时在 `main` 的 `24ae0eb`，Linux 模型 job 通过。macOS job 的 Vision 读回步骤通过，之后的整套测试因缺少 `docling-parse` 失败。pull request #47 合并后（`main` 的 `a964672`），这些 job 通过。本地 `scripts/local-ci.sh --fast` 的 Stage 1b 会跑 `tests/test_docling_ocr_models.py`。这台 Mac 上 `apple-vision` 为 `not detected`，因为缺少 Vision 与 objc，所以本 README 不引用 Apple Vision 准确率。CJK 扫描请用 CER 判断。细节见[OCR 与 PDF 转换质量](docs/ocr-quality.zh-CN.md)。
 
 ### 可选引擎
 

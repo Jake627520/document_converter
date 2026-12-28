@@ -5,10 +5,10 @@ model: the recognizer is part of the operating system, the same one that lets
 Photos select text in a picture. Each PDF page is rendered to a bitmap with
 pypdfium2 and handed to Vision; an image file goes to Vision as it is.
 
-The cost is structure. Vision returns lines of text and where they sit on the
-page, so this adapter rebuilds paragraphs from the gaps between lines and
-nothing more: no heading levels, no tables, no reading order across columns
-beyond what Vision reports. It runs only on macOS.
+Vision returns lines of text and where they sit on the page. This adapter
+rebuilds reading order, conservative headings, and aligned tables from those
+boxes with local heuristics. That is not a deep-learning layout model, and
+recognition can still be wrong. It runs only on macOS.
 """
 import contextlib
 import io
@@ -36,8 +36,9 @@ RENDER_SCALE = 300 / 72
 PARAGRAPH_GAP = 0.75
 
 QUALITY_WARNING = (
-    "apple-vision recognized the text with macOS's built-in OCR: it rebuilds paragraphs only, "
-    "with no heading levels or tables, and recognition can be wrong. Check the output before relying on it."
+    "apple-vision recognized the text with macOS's built-in OCR and applied heuristic layout "
+    "reconstruction for reading order, headings, and conservative tables. This is not a "
+    "deep-learning layout model, and recognition can be wrong. Check the output before relying on it."
 )
 
 NO_TEXT_WARNING = "No text was recognized. The pages may be blank, pictures without text, or too faint to read."
@@ -52,6 +53,8 @@ class Line:
     text: str
     top: float
     height: float
+    x: float = 0.0
+    width: float = 0.0
 
     @property
     def bottom(self) -> float:
@@ -114,20 +117,29 @@ def recognize(image, objc, Vision) -> list[Line]:
         ok, error = outcome if isinstance(outcome, tuple) else (bool(outcome), None)
         if not ok or error is not None:
             raise EngineError(f"Apple Vision could not read the image: {error}")
+        from ..pdf.layout_reconstructor import vision_bottom_left_to_top_left
+
         lines = []
         for observation in request.results() or ():
             candidates = observation.topCandidates_(1)
             if not candidates:
                 continue
-            box = observation.boundingBox()
-            # Vision measures from the bottom left; turn it round to read top down.
-            top = 1.0 - (box.origin.y + box.size.height)
-            lines.append(Line(str(candidates[0].string()), top, box.size.height))
+            text = str(candidates[0].string())
+            try:
+                box = observation.boundingBox()
+                x, top, width, height = vision_bottom_left_to_top_left(
+                    box.origin.x, box.origin.y, box.size.width, box.size.height
+                )
+            except Exception:
+                # Keep a clean fallback when Vision reports text without a box.
+                lines.append(Line(text, float(len(lines)), 0.0, 0.0, 0.0))
+                continue
+            lines.append(Line(text, top, height, x, width))
         return lines
 
 
 def page_images(path: Path):
-    """Yield each page of a PDF, or the image itself, as an RGB PIL image."""
+    """Yield ``(page_number, total_pages, image)`` for a PDF or a single image."""
     from PIL import Image, ImageOps
 
     if path.suffix.lower() == ".pdf":
@@ -140,7 +152,8 @@ def page_images(path: Path):
         # generator rather than leaving the document to the collector.
         document = pypdfium2.PdfDocument(str(path))
         try:
-            for index in range(len(document)):
+            total_pages = len(document)
+            for index in range(total_pages):
                 page = document[index]
                 try:
                     bitmap = page.render(scale=RENDER_SCALE)
@@ -150,14 +163,14 @@ def page_images(path: Path):
                         bitmap.close()
                 finally:
                     page.close()
-                yield image
+                yield index + 1, total_pages, image
         finally:
             document.close()
     else:
         with Image.open(path) as image:
             # A phone photo is often stored sideways with an orientation tag;
             # Vision reads the pixels as stored, so turn them upright first.
-            yield ImageOps.exif_transpose(image).convert("RGB")
+            yield 1, 1, ImageOps.exif_transpose(image).convert("RGB")
 
 
 class AppleVisionOcrEngine(Engine):
@@ -173,12 +186,28 @@ class AppleVisionOcrEngine(Engine):
         objc, Vision = _vision()
         try:
             found = []
-            from ..conversion_control import check_cancelled
+            from ..conversion_control import check_cancelled, report_progress
+            from ..pdf.layout_reconstructor import observations_have_boxes, reconstruct_layout
 
             with contextlib.closing(page_images(path)) as images:
-                for image in images:
+                for page_number, total_pages, image in images:
                     check_cancelled(self.name)
-                    found.extend(paragraphs(recognize(image, objc, Vision)))
+                    report_progress(
+                        stage="ocr",
+                        current_page=page_number,
+                        total_pages=total_pages,
+                    )
+                    lines = recognize(image, objc, Vision)
+                    usable = [line for line in lines if line.text.strip()]
+                    boxed = usable and all(line.width > 0.0 and line.height > 0.0 for line in usable)
+                    if boxed and observations_have_boxes(lines):
+                        found.extend(
+                            reconstruct_layout(
+                                [(line.text, line.x, line.top, line.width, line.height) for line in lines]
+                            )
+                        )
+                    else:
+                        found.extend(paragraphs(lines))
         except EngineError:
             raise
         except Exception as e:

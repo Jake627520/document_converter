@@ -76,7 +76,7 @@ print(report.metrics)
 | `docling` | PDF、Office、HTML、EPUB、图片，以及其他 Docling 格式 | 版面与表格模型能加载时，可重建标题、表格与阅读顺序 | 需要 PyTorch。首次使用时会下载版面与 OCR 模型，除非缓存里已经有。缓存缺失且无法联网时，转换可能失败。 |
 | `docling-native` | 仅 PDF | 引擎警告写明：它不靠模型重建标题层级、Markdown 表格或阅读顺序 | 不做 OCR。扫描件在这个引擎上提取不到文字。若数字 PDF 仍有文字层，适配器仍会套用本项目的版面修正。在 Windows 上不把页面渲染成图片，因此 Docling JSON 没有页面缩略图。 |
 | `docling-office` | `.docx`、`.pptx`、`.xlsx` | 文件里声明的标题、列表与表格 | 不读文档里图片中的文字。不转换旧版 `.doc`、`.ppt`、`.xls`。 |
-| `apple-vision` | macOS 上的 PDF 与 `.png`、`.jpg`、`.jpeg`、`.webp` | 按行距组回段落 | 只有段落。没有标题层级与表格。识别可能出错。需要 macOS Vision 与 PyObjC。 |
+| `apple-vision` | macOS 上的 PDF 与 `.png`、`.jpg`、`.jpeg`、`.webp` | 按 OCR 框线以启发式规则还原阅读顺序、保守标题与对齐的 Markdown 表格 | 并非深度学习版面模型。几何不清楚时表格会退回段落。识别可能出错。需要 macOS Vision 与 PyObjC。 |
 | `marker` | PDF | Marker 返回的 Markdown | 可选。适配器不合成 HTML 或 JSON。许可条款另计。 |
 | `mineru` | PDF，以及适配器接受的图片扩展名 | `mineru-kit parse` 产出的 Markdown | 可选 MinerU 4.x。本项目从不传入 MinerU 的远程服务选项。模型下载与遥测属于 MinerU 自己的命令。 |
 

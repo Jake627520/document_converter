@@ -80,6 +80,9 @@ class Workbench030Tests(unittest.TestCase):
                 "status_converting",
                 "preview_rendered",
                 "preview_source",
+                "preview_side_by_side",
+                "preview_single_pane",
+                "status_page_progress",
                 "download_again",
                 "download_zip_again",
             ):
