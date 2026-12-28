@@ -19,6 +19,28 @@ from .limits import (
 app = typer.Typer(add_completion=False, no_args_is_help=True)
 console = Console()
 
+
+def _print_version(value: bool) -> None:
+    if value:
+        from . import __version__
+
+        console.print(__version__, markup=False)
+        raise typer.Exit()
+
+
+@app.callback()
+def _cli_root(
+    version: bool = typer.Option(
+        False,
+        "--version",
+        callback=_print_version,
+        is_eager=True,
+        help="Show the package version and exit.",
+    ),
+) -> None:
+    """Local-first document conversion."""
+    del version
+
 @app.command()
 def convert(
     source: Path = typer.Argument(..., exists=True, readable=True),
