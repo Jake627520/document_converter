@@ -34,6 +34,9 @@ SHARED_SOURCES = [
     "conversion_control.py",
     "limits.py",
     "frontmatter.py",
+    "obsidian_export.py",
+    "pdf/__init__.py",
+    "pdf/ocr_cleanup.py",
     "__init__.py",
 ]
 
@@ -42,6 +45,8 @@ UVICORN_HIDDEN = [
     "uvicorn.loops.asyncio",
     "uvicorn.protocols.http.h11_impl",
     "uvicorn.lifespan.off",
+    "document_converter.obsidian_export",
+    "document_converter.pdf.ocr_cleanup",
 ]
 
 # The reviewed text-only exclusion list, unchanged. The first fifteen entries are
@@ -250,6 +255,7 @@ OFFICE_OCR = Profile(
         "document_converter.pdf.page_router",
         "document_converter.pdf.ocr_recovery",
         "document_converter.pdf.layout_reconstructor",
+        "document_converter.pdf.ocr_cleanup",
         "docling.pipeline.simple_pipeline",
         "docling.backend.msword_backend",
         "docling.backend.mspowerpoint_backend",
@@ -270,6 +276,7 @@ OFFICE_OCR = Profile(
         "pdf/page_merger.py",
         "pdf/page_router.py",
         "pdf/layout_reconstructor.py",
+        "pdf/ocr_cleanup.py",
     ],
     candidate_notice=(
         "Local test candidate only. Word, PowerPoint and Excel (.docx .pptx .xlsx), PDF, images\n"

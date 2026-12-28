@@ -70,6 +70,7 @@ class DirectoryWatcher:
         mode: str = "balanced",
         frontmatter: bool = False,
         obsidian: bool = False,
+        clean_ocr: bool = False,
         snapshot_fn: Callable[[Path, Path], dict[Path, tuple[int, int]]] = snapshot_directory,
     ):
         self.source, self.output_dir = validate_watch_paths(source, output_dir)
@@ -86,6 +87,7 @@ class DirectoryWatcher:
         self.mode = mode
         self.frontmatter = frontmatter
         self.obsidian = obsidian
+        self.clean_ocr = clean_ocr
         self.snapshot_fn = snapshot_fn
         self.previous: dict[Path, tuple[int, int]] = {}
         self.processed: dict[Path, tuple[int, int]] = {}
@@ -117,6 +119,7 @@ class DirectoryWatcher:
             mode=self.mode,
             frontmatter=self.frontmatter,
             obsidian=self.obsidian,
+            clean_ocr=self.clean_ocr,
         )
         # Mark every submitted fingerprint, including isolated failures, so an
         # unchanged bad file does not flood the terminal on every poll.

@@ -45,6 +45,7 @@ CONVERT_FLAGS = {
     "--mode",
     "--frontmatter",
     "--obsidian",
+    "--clean-ocr",
     "--help",
 }
 

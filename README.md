@@ -275,6 +275,7 @@ Remove Markdown noise:
 ```bash
 document-converter convert paper.pdf --to md --clean
 document-converter convert paper.pdf --to md --clean --strip-page-numbers
+document-converter convert paper.pdf --to md --clean-ocr
 ```
 
 `--clean` removes labelled page markers such as `Page 3 of 12`, `4 / 20` and
@@ -282,6 +283,12 @@ document-converter convert paper.pdf --to md --clean --strip-page-numbers
 other values on their own line; add `--strip-page-numbers` only when a
 document's page numbers survive as bare numerals and you accept losing
 standalone numbers with them.
+
+`--clean-ocr` is a separate opt-in pass for OCR output. It removes repeated
+running headers, footers, and page numbers when they recur across pages, rejoins
+hyphenated Latin wraps and mid-sentence CJK breaks, and tightens spacing around
+CJK punctuation. Tables, fenced code, headings, and YAML frontmatter are left
+unchanged.
 
 ### Parallel batch conversion
 

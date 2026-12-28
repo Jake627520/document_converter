@@ -198,11 +198,22 @@ def write_result(
     frontmatter: bool = False,
     obsidian: bool = False,
     mode: str | None = None,
+    clean_ocr: bool = False,
 ):
     output_dir.mkdir(parents=True, exist_ok=True)
     stem = output_stem or result.source.stem
 
     md = result.markdown
+    if md and clean_ocr:
+        from .pdf.ocr_cleanup import clean_ocr_markdown
+
+        cleaned = clean_ocr_markdown(md)
+        md = cleaned.markdown
+        result.markdown = md
+        for warning in cleaned.warnings:
+            if warning not in result.warnings:
+                result.warnings.append(warning)
+        result.metadata.update(cleaned.metadata)
     if md and clean:
         md = clean_markdown(md, preserve_layout=preserve_layout, strip_bare_numbers=strip_bare_numbers)
 

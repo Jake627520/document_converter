@@ -152,6 +152,88 @@ class TableReconstructionTests(unittest.TestCase):
         )
         self.assertFalse(any(block.startswith("|") for block in blocks))
 
+    def test_sparse_missing_cell_rows_stay_in_the_table(self):
+        blocks = reconstruct_layout(
+            [
+                line("Item", 0.10, 0.20, 0.18, 0.02),
+                line("Qty", 0.40, 0.20, 0.10, 0.02),
+                line("Price", 0.62, 0.20, 0.12, 0.02),
+                line("Apple", 0.10, 0.24, 0.18, 0.02),
+                line("2", 0.40, 0.24, 0.08, 0.02),
+                line("3.50", 0.62, 0.24, 0.12, 0.02),
+                line("Pear", 0.10, 0.28, 0.18, 0.02),
+                line("4.00", 0.62, 0.28, 0.12, 0.02),
+            ]
+        )
+        table = "\n".join(blocks)
+        self.assertIn("| Item | Qty | Price |", table)
+        self.assertIn("| Apple | 2 | 3.50 |", table)
+        self.assertIn("| Pear |  | 4.00 |", table)
+
+
+class AcademicLayoutRegressionTests(unittest.TestCase):
+    def test_two_column_exam_keeps_full_width_title_then_columns_then_footer(self):
+        blocks = reconstruct_layout(
+            [
+                line("Midterm Examination", 0.08, 0.04, 0.84, 0.04),
+                line("Question 1 begins on the left.", 0.07, 0.14, 0.36),
+                line("Question 3 begins on the right.", 0.55, 0.14, 0.36),
+                line("Continue the left-hand proof.", 0.07, 0.18, 0.36),
+                line("Continue the right-hand proof.", 0.55, 0.18, 0.36),
+                line("Do not write below this line.", 0.08, 0.92, 0.84, 0.02),
+            ]
+        )
+        markdown = "\n\n".join(blocks)
+        self.assertLess(markdown.index("Midterm Examination"), markdown.index("Question 1 begins on the left."))
+        self.assertLess(
+            markdown.index("Question 1 begins on the left."),
+            markdown.index("Continue the left-hand proof."),
+        )
+        self.assertLess(
+            markdown.index("Continue the left-hand proof."),
+            markdown.index("Question 3 begins on the right."),
+        )
+        self.assertLess(
+            markdown.index("Question 3 begins on the right."),
+            markdown.index("Continue the right-hand proof."),
+        )
+        self.assertLess(
+            markdown.index("Continue the right-hand proof."),
+            markdown.index("Do not write below this line."),
+        )
+
+    def test_short_caption_is_not_promoted_to_a_heading(self):
+        blocks = reconstruct_layout(
+            [
+                line("Methods", 0.10, 0.08, 0.28, 0.045),
+                line("Body text stays regular and continues.", 0.10, 0.16, 0.70, 0.02),
+                line("More body text follows here.", 0.10, 0.185, 0.70, 0.02),
+                line("Still the same paragraph.", 0.10, 0.21, 0.70, 0.02),
+                line("Fig. 1", 0.10, 0.30, 0.12, 0.018),
+            ]
+        )
+        joined = "\n".join(blocks)
+        self.assertTrue(blocks[0].startswith("#"))
+        self.assertIn("Methods", blocks[0])
+        self.assertIn("Fig. 1", joined)
+        self.assertNotIn("# Fig. 1", joined)
+        self.assertNotIn("## Fig. 1", joined)
+
+    def test_misaligned_columns_fall_back_to_paragraphs(self):
+        blocks = reconstruct_layout(
+            [
+                line("Name", 0.10, 0.20, 0.16),
+                line("Score", 0.55, 0.20, 0.12),
+                line("Ada", 0.18, 0.24, 0.16),
+                line("98", 0.70, 0.24, 0.10),
+            ]
+        )
+        markdown = "\n".join(blocks)
+        self.assertNotIn("| Name | Score |", markdown)
+        self.assertIn("Name", markdown)
+        self.assertIn("Ada", markdown)
+
 
 if __name__ == "__main__":
     unittest.main()
+
