@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +19,16 @@ try:
 except ImportError:
     HAS_TYPER = False
     cli_app = None
+
+# Typer/Rich colorizes help in GitHub Actions, which splits flags such as
+# `--clean-ocr` across ANSI escapes. Disable color and strip any remaining
+# sequences so assertions stay deterministic even when FORCE_COLOR=1.
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+_CLI_ENV = {"NO_COLOR": "1", "TERM": "dumb"}
+
+
+def _plain_cli_output(text: str) -> str:
+    return _ANSI_ESCAPE.sub("", text or "")
 
 
 def _multipage_ocr() -> str:
@@ -111,9 +122,10 @@ class OcrCleanupTests(unittest.TestCase):
 @unittest.skipUnless(HAS_TYPER, "typer not installed")
 class CleanOcrCliTests(unittest.TestCase):
     def test_help_lists_clean_ocr(self):
-        result = CliRunner().invoke(cli_app, ["convert", "--help"])
-        self.assertEqual(result.exit_code, 0, result.output)
-        self.assertIn("--clean-ocr", result.output)
+        result = CliRunner().invoke(cli_app, ["convert", "--help"], env=_CLI_ENV)
+        output = _plain_cli_output(result.output)
+        self.assertEqual(result.exit_code, 0, output)
+        self.assertIn("--clean-ocr", output)
 
     def test_convert_clean_ocr_rewrites_markdown(self):
         with tempfile.TemporaryDirectory() as tmp:
