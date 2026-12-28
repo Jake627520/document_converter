@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Pinned CI CJK font download**: `scripts/prepare-ci-env.sh` fetches `NotoSansSC[wght].ttf` from a fixed `google/fonts` commit and verifies SHA-256 before accepting the download or a cached copy.
+
 ### Added
+- **MCP allowed-root allowlist**: `document-converter mcp --allowed-root DIR` and `DOCUMENT_CONVERTER_ALLOWED_ROOTS` optionally restrict stdio MCP reads to resolved directories. Unset roots keep the previous local-path behavior. Windows UNC paths starting with `\\` are rejected.
 - **Packaging manifest integrity check**: `tests/test_packaging_manifest.py` verifies that every runtime module under `document_converter/` is listed in a macOS profile or explicitly allowlisted, that `0.3.0` is consistent across `pyproject.toml`, `document_converter.__version__`, `scripts/packaging/build_macos.py`, and this changelog, and that profile definitions stay valid without macOS or PyInstaller.
 - **v0.3.0 release verification checklist**: [`docs-release/RELEASE_CHECKLIST.md`](docs-release/RELEASE_CHECKLIST.md) covers local smoke tests, `pytest`, the offline layout/cleanup scorecard, unsigned macOS PyInstaller candidate checks, and the maintainer's manual tag/release steps.
 

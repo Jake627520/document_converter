@@ -271,7 +271,11 @@ then full Docling. An explicit `--engine` other than `auto` overrides mode
 routing. From source, Docling engines run in a child process so `--timeout` and
 Workbench cancel can kill the worker. `--frontmatter` and `--obsidian` prepend
 YAML frontmatter with coverage metrics (never an accuracy percentage).
-`document-converter mcp` starts a local stdio MCP server.
+`document-converter mcp` starts a local stdio MCP server. Optional
+`--allowed-root DIR` (repeatable) or `DOCUMENT_CONVERTER_ALLOWED_ROOTS`
+(delimited by the platform path separator) restricts readable files to those
+directories after resolving symlinks. When neither is set, existing local-path
+behavior is unchanged. Windows UNC paths (`\\server\share`) are rejected.
 
 Choose an engine explicitly:
 

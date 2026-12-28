@@ -67,7 +67,7 @@ The local workbench (`document-converter web`) inspects uploads, shows per-page 
 - `--images embedded` embeds image data when the backend supports it.
 - `--images none` uses parser defaults/placeholders.
 - `--frontmatter` / `--obsidian` prepend YAML frontmatter with the source filename, mode, engine, ISO-8601 timestamp, separate page-coverage metrics, and warnings. Coverage never includes a fake accuracy percentage. Referenced images stay in the deterministic `<stem>_assets/` folder.
-- `document-converter mcp` starts a local stdio MCP server for `inspect_document`, `convert_document`, and `list_engines`. It reads local paths only.
+- `document-converter mcp` starts a local stdio MCP server for `inspect_document`, `convert_document`, and `list_engines`. It reads local paths only. Optional `--allowed-root DIR` (repeatable) or `DOCUMENT_CONVERTER_ALLOWED_ROOTS` restricts reads to those directories after resolving symlinks; leave both unset to keep the previous local-path behavior.
 
 ## Safety/privacy
 Local files stay local unless the user explicitly selects a remote engine. Do not send document contents to third-party services.

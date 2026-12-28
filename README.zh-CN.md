@@ -219,6 +219,7 @@ document-converter mcp
 ```
 
 `document-converter --version` 会打印 `0.3.0`。
+`document-converter mcp` 启动本地 stdio MCP 服务器。可用可重复的 `--allowed-root DIR` 或 `DOCUMENT_CONVERTER_ALLOWED_ROOTS`（按平台路径分隔符分开）把可读文件限制在这些目录内，并在解析符号链接后检查；两者都未设置时，保持原来的本地路径行为。
 `inspect` 会报告 PDF 是否有文字层。转换后请阅读警告。写出的文件仍可能有 OCR 错误、缺页，或被摊平的表格。如何判断输出，见[OCR 与 PDF 转换质量](docs/ocr-quality.zh-CN.md)。
 
 指定引擎：
