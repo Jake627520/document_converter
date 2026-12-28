@@ -382,6 +382,7 @@ def _process_single_item(
     mode: str = "balanced",
     frontmatter: bool = False,
     obsidian: bool = False,
+    clean_ocr: bool = False,
 ) -> dict:
     rel_parent = path.parent.relative_to(source_root) if (source_root and source_root.is_dir()) else Path(".")
     target_outdir = output_dir / rel_parent
@@ -414,6 +415,7 @@ def _process_single_item(
             frontmatter=frontmatter or obsidian,
             obsidian=obsidian,
             mode=mode,
+            clean_ocr=clean_ocr,
         )
         return {
             "path": path,
@@ -453,6 +455,7 @@ def process_batch(
     mode: str = "balanced",
     frontmatter: bool = False,
     obsidian: bool = False,
+    clean_ocr: bool = False,
 ) -> list[dict]:
     """
     Process a list of input documents sequentially or in parallel.
@@ -517,6 +520,7 @@ def process_batch(
                 mode=mode,
                 frontmatter=frontmatter,
                 obsidian=obsidian,
+                clean_ocr=clean_ocr,
             )
             for p in inputs
         ]
@@ -544,6 +548,7 @@ def process_batch(
                 mode,
                 frontmatter,
                 obsidian,
+                clean_ocr,
             ): p
             for p in inputs
         }

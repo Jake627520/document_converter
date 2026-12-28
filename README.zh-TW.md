@@ -224,11 +224,14 @@ document-converter convert paper.pdf --engine mineru --to md
 ```bash
 document-converter convert paper.pdf --to md --clean
 document-converter convert paper.pdf --to md --clean --strip-page-numbers
+document-converter convert paper.pdf --to md --clean-ocr
 ```
 
 `--clean` 會移除有標示的頁碼，例如 `Page 3 of 12`、`4 / 20` 與 `- 5 -`。
 只有數字的那一行會保留，因為引擎常把表格儲存格和其他數值單獨放一行；
 只有在文件的頁碼以單獨數字殘留、而且你接受連帶刪掉單獨數值時，才加上 `--strip-page-numbers`。
+
+`--clean-ocr` 是另一個選用步驟，用來整理 OCR 輸出：當重複頁首、頁尾與頁碼在多頁出現時予以移除，並修復英文斷字、中文句子中的換行，以及中文標點旁多餘的空白。表格、程式碼區塊、標題與 YAML 前置資料不會被改寫。預設轉換不會啟用這項清理。
 
 ### 平行批次轉換
 

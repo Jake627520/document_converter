@@ -452,8 +452,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=",".join(SUPPORTED_ENGINES),
         help=f"Comma-separated list of engines to benchmark (default: {','.join(SUPPORTED_ENGINES)})",
     )
+    parser.add_argument(
+        "--layout-cleanup",
+        action="store_true",
+        help="Also print the offline layout/cleanup regression scorecard.",
+    )
     args = parser.parse_args(argv)
     selected = [e.strip() for e in args.engines.split(",") if e.strip()]
+    if args.layout_cleanup:
+        from benchmarks.score_layout_cleanup import render_text, score_layout_cleanup
+
+        print(render_text(score_layout_cleanup()), end="")
 
     report = run_benchmark(manifest_path=args.manifest, selected_engines=selected)
     json_path, md_path = write_reports(report, args.output_dir)

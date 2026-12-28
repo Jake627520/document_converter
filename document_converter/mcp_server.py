@@ -63,6 +63,7 @@ TOOLS = [
                 "max_pages": {"type": "integer"},
                 "max_file_size_mb": {"type": "number"},
                 "frontmatter": {"type": "boolean"},
+                "clean_ocr": {"type": "boolean"},
             },
             "required": ["path"],
         },
@@ -203,6 +204,14 @@ def convert_document(arguments: dict[str, Any]) -> dict[str, Any]:
         result = convert_one(path, engine, "none")
     summary = result.metadata.get("coverage_summary") or summarize_conversion(path, result)
     markdown = result.markdown or ""
+    if bool(arguments.get("clean_ocr", False)):
+        from document_converter.pdf.ocr_cleanup import clean_ocr_markdown
+
+        cleaned = clean_ocr_markdown(markdown)
+        markdown = cleaned.markdown
+        for warning in cleaned.warnings:
+            if warning not in result.warnings:
+                result.warnings.append(warning)
     if want_frontmatter:
         from document_converter.frontmatter import conversion_frontmatter, prepend_frontmatter
 

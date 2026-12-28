@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Opt-in OCR cleanup (`--clean-ocr`)**: conservative post-processing strips repeated running headers/footers and standalone page numbers on multi-page output, repairs ASCII hyphen wraps and mid-sentence CJK line breaks, and normalizes CJK/Latin spacing. Default conversion is unchanged unless the flag, Workbench checkbox, or API option is set. Markdown tables, fenced code, headings, and YAML frontmatter are left intact.
+- **Layout/cleanup regression scorecard**: `python -m benchmarks.score_layout_cleanup` reports reading-order, heading, table, and header/footer cleanup scores without network access or model downloads.
+- **Workbench batch preview and Obsidian ZIP**: multi-file results can be selected for Markdown preview, copy, per-file download, and side-by-side PDF preview; preferences persist in `localStorage`; batch or single results can be exported as an Obsidian-ready ZIP with YAML frontmatter and `assets/<doc>/` images.
 - **Heuristic OCR layout reconstruction**: the Apple Vision / model-free OCR path rebuilds two-column reading order, conservative `#` / `##` headings, and aligned Markdown tables from normalized line boxes. Ambiguous geometry falls back to paragraphs. Warnings state that this is heuristic reconstruction, not a deep-learning layout model.
 - **Workbench page progress and side-by-side preview**: `GET /status/{job_id}` reports per-page conversion progress without filesystem paths; the page polls it during conversion and can show the original PDF beside the Markdown preview from a local Blob URL.
 - **0.3.0 Workbench UI and inspect**: the local page can prepend Obsidian/YAML frontmatter for Markdown, shows conversion modes in a 3-column layout with short descriptions, times a running conversion, inspects uploads before converting, and keeps a safe Markdown preview with re-download. Package version is 0.3.0.

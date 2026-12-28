@@ -242,6 +242,39 @@ def _anchors_align(first: Sequence[OcrLine], second: Sequence[OcrLine]) -> bool:
     return all(abs(a.x - b.x) <= TABLE_ANCHOR_TOLERANCE for a, b in zip(first, second))
 
 
+def _column_index(cell: OcrLine, anchors: Sequence[OcrLine]) -> int | None:
+    best: int | None = None
+    best_dist = TABLE_ANCHOR_TOLERANCE + 1.0
+    for index, anchor in enumerate(anchors):
+        dist = abs(cell.x - anchor.x)
+        if dist <= TABLE_ANCHOR_TOLERANCE and dist < best_dist:
+            best = index
+            best_dist = dist
+    return best
+
+
+def _row_matches_anchors(row: Sequence[OcrLine], anchors: Sequence[OcrLine], *, sparse: bool) -> bool:
+    if not row or not anchors:
+        return False
+    if not sparse and (len(row) != len(anchors) or len(row) < 2):
+        return False
+    if sparse and (len(row) < 1 or len(row) > len(anchors)):
+        return False
+    if any(_non_space_len(cell.text) > TABLE_MAX_CELL_CHARS for cell in row):
+        return False
+    if any(_non_space_len(cell.text) == 0 for cell in row):
+        return False
+    used: set[int] = set()
+    for cell in row:
+        index = _column_index(cell, anchors)
+        if index is None or index in used:
+            return False
+        used.add(index)
+    if not sparse:
+        return used == set(range(len(anchors)))
+    return True
+
+
 def _table_run_end(rows: Sequence[Sequence[OcrLine]], start: int) -> int | None:
     if start + 1 >= len(rows):
         return None
@@ -249,11 +282,11 @@ def _table_run_end(rows: Sequence[Sequence[OcrLine]], start: int) -> int | None:
         return None
     if not _anchors_align(rows[start], rows[start + 1]):
         return None
+    anchors = rows[start]
     end = start + 2
-    while (
-        end < len(rows)
-        and _row_is_table_like(rows[end])
-        and _anchors_align(rows[start], rows[end])
+    while end < len(rows) and (
+        (_row_is_table_like(rows[end]) and _anchors_align(anchors, rows[end]))
+        or _row_matches_anchors(rows[end], anchors, sparse=True)
     ):
         end += 1
     return end
@@ -264,12 +297,21 @@ def _escape_cell(text: str) -> str:
 
 
 def _render_table(rows: Sequence[Sequence[OcrLine]]) -> str:
-    width = max(len(row) for row in rows)
+    anchors = rows[0]
+    width = max(len(anchors), max(len(row) for row in rows))
     rendered: list[str] = []
     for row_index, row in enumerate(rows):
-        cells = [_escape_cell(cell.text) for cell in row]
-        while len(cells) < width:
-            cells.append("")
+        cells = [""] * width
+        if row_index == 0 or len(row) == width:
+            for index, cell in enumerate(row):
+                if index < width:
+                    cells[index] = _escape_cell(cell.text)
+        else:
+            for cell in row:
+                index = _column_index(cell, anchors)
+                if index is None:
+                    continue
+                cells[index] = _escape_cell(cell.text)
         rendered.append("| " + " | ".join(cells) + " |")
         if row_index == 0:
             rendered.append("| " + " | ".join("---" for _ in range(width)) + " |")

@@ -106,6 +106,11 @@ def convert(
         "--obsidian",
         help="Write Obsidian/agent Markdown: YAML frontmatter plus the deterministic <stem>_assets folder when images are referenced.",
     ),
+    clean_ocr: bool = typer.Option(
+        False,
+        "--clean-ocr",
+        help="Opt-in OCR cleanup: strip repeated headers/footers and page numbers, repair hyphenation and CJK wraps, and normalize spacing.",
+    ),
 ):
     """Convert local documents to Markdown/HTML/JSON/text."""
     valid = {"md", "html", "json", "txt"}
@@ -170,6 +175,7 @@ def convert(
                 mode=mode,
                 frontmatter=frontmatter,
                 obsidian=obsidian,
+                clean_ocr=clean_ocr,
                 on_results=report_watch_results,
             )
         except KeyboardInterrupt:
@@ -194,6 +200,7 @@ def convert(
         mode=mode,
         frontmatter=frontmatter,
         obsidian=obsidian,
+        clean_ocr=clean_ocr,
     )
 
     table = Table("Source", "Engine", "Type", "Outputs", "Status")

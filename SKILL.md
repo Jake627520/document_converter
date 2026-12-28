@@ -35,6 +35,7 @@ document-converter convert INPUT --engine docling-office   # .docx .pptx .xlsx, 
 document-converter convert INPUT --engine apple-vision     # macOS built-in OCR, scans and photos
 document-converter convert INPUT --to md --obsidian --images referenced
 document-converter convert INPUT --to md --frontmatter
+document-converter convert INPUT --to md --clean-ocr
 document-converter inspect INPUT
 document-converter list-engines
 document-converter web --port 8765
