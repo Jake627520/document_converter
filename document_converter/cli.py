@@ -314,10 +314,21 @@ def list_engines():
         console.print(f"{name:14} {found:12} {role:26} {install}", soft_wrap=True, markup=False)
 
 @app.command("mcp")
-def mcp():
+def mcp(
+    allowed_root: list[Path] = typer.Option(
+        [],
+        "--allowed-root",
+        help=(
+            "Restrict MCP reads to this directory. Repeatable. "
+            "Also DOCUMENT_CONVERTER_ALLOWED_ROOTS (os.pathsep-delimited). "
+            "When unset, any local path remains readable."
+        ),
+    ),
+):
     """Start a local stdio MCP server (JSON-RPC 2.0). No network listener."""
-    from .mcp_server import serve
+    from .mcp_server import configure_allowed_roots, serve
 
+    configure_allowed_roots([str(path) for path in allowed_root])
     serve()
 
 @app.command("web")

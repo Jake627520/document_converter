@@ -8,6 +8,7 @@ conversion pipeline and resource bounds.
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -18,6 +19,7 @@ from urllib.parse import urlsplit
 # single-letter URI scheme. Real schemes are longer than one character, and
 # any "://" prefix is treated as a URI rather than a local path.
 _WINDOWS_DRIVE_PATH = re.compile(r"^[A-Za-z]:")
+ENV_ALLOWED_ROOTS = "DOCUMENT_CONVERTER_ALLOWED_ROOTS"
 
 from document_converter import __version__
 from document_converter.conversion_control import conversion_scope
@@ -87,18 +89,58 @@ def _looks_like_uri(text: str) -> bool:
     return True
 
 
+def configure_allowed_roots(roots: list[str] | tuple[str, ...] | None) -> None:
+    """Set allowed MCP roots for this process. Empty or None leaves the env var unchanged."""
+    cleaned = [str(root).strip() for root in (roots or []) if str(root).strip()]
+    if cleaned:
+        os.environ[ENV_ALLOWED_ROOTS] = os.pathsep.join(cleaned)
+
+
+def configured_allowed_roots() -> tuple[Path, ...]:
+    raw = os.environ.get(ENV_ALLOWED_ROOTS, "")
+    roots: list[Path] = []
+    for part in raw.split(os.pathsep):
+        text = part.strip()
+        if not text:
+            continue
+        roots.append(Path(text).expanduser().resolve())
+    return tuple(roots)
+
+
+def _path_is_within_roots(path: Path, roots: tuple[Path, ...]) -> bool:
+    resolved = path.resolve()
+    for root in roots:
+        try:
+            if resolved == root or resolved.is_relative_to(root):
+                return True
+        except (OSError, ValueError):
+            continue
+    return False
+
+
+def enforce_allowed_roots(path: Path) -> Path:
+    """Resolve path and, when roots are configured, require it to stay inside them."""
+    resolved = path.resolve()
+    roots = configured_allowed_roots()
+    if not roots:
+        return resolved
+    if not _path_is_within_roots(resolved, roots):
+        raise ValueError(f"path is outside the allowed roots: {resolved}")
+    return resolved
+
+
 def resolve_local_path(raw: str) -> Path:
     text = str(raw or "").strip()
     if not text:
         raise ValueError("path is required")
     if _looks_like_uri(text):
         raise ValueError("remote URLs and URI schemes are not allowed; pass a local filesystem path")
-    if text.startswith("//"):
+    if text.startswith("//") or text.startswith("\\\\"):
         raise ValueError("network paths are not allowed")
     path = Path(text).expanduser()
     if not path.exists():
         raise FileNotFoundError(f"local path not found: {path}")
-    return path.resolve()
+    return enforce_allowed_roots(path)
 
 
 def _importable(name: str) -> bool:
@@ -149,7 +191,10 @@ def inspect_document(arguments: dict[str, Any]) -> dict[str, Any]:
     max_file_size_mb = float(arguments.get("max_file_size_mb", DEFAULT_MAX_FILE_SIZE_MB))
     files = discover_inputs(path) if path.is_dir() else [path]
     reports = []
+    allowed_roots = configured_allowed_roots()
     for item in files:
+        if allowed_roots:
+            item = enforce_allowed_roots(item)
         check_input_bounds(item, max_pages=max_pages, max_file_size_mb=max_file_size_mb)
         if item.suffix.lower() == ".pdf":
             profile = inspect_pdf(item)
@@ -335,7 +380,21 @@ def serve(stdin=None, stdout=None) -> None:
             _write_message(outstream, response)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="document-converter-mcp")
+    parser.add_argument(
+        "--allowed-root",
+        action="append",
+        default=[],
+        help=(
+            "Restrict readable files to this directory. Repeatable. "
+            f"Also {ENV_ALLOWED_ROOTS}, delimited by os.pathsep."
+        ),
+    )
+    args = parser.parse_args(argv)
+    configure_allowed_roots(args.allowed_root)
     serve()
 
 

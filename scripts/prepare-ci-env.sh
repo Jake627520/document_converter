@@ -35,38 +35,75 @@ else
   exit 1
 fi
 
-DO_FONTS=0
-ENSURE_FONTS=0
-DO_DOCLING_PARSE=0
-DO_WARM=0
+# Pin google/fonts at the commit that last updated NotoSansSC[wght].ttf.
+# SHA-256 is of ofl/notosanssc/NotoSansSC[wght].ttf at that commit.
+FONT_COMMIT="2894aab31764f10f29c421bdfd2340d3b382d384"
+FONT_SHA256="a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da"
+FONT_URL="https://github.com/google/fonts/raw/${FONT_COMMIT}/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
+FONT_CACHE_NAME="NotoSansSC-wght.ttf"
 
 usage() {
-  sed -n '2,16p' "$0"
+  sed -n '2,16p' "${SCRIPT_DIR}/prepare-ci-env.sh"
 }
 
-if [[ $# -eq 0 ]]; then
-  usage
-  exit 2
-fi
+sha256_file() {
+  "${PYTHON}" - "$1" <<'PY'
+import hashlib
+import sys
+from pathlib import Path
 
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    --fonts) DO_FONTS=1 ;;
-    --ensure-fonts) ENSURE_FONTS=1; DO_FONTS=1 ;;
-    --docling-parse) DO_DOCLING_PARSE=1 ;;
-    --warm-docling-models) DO_WARM=1 ;;
-    --all) DO_FONTS=1; DO_DOCLING_PARSE=1; DO_WARM=1 ;;
-    -h|--help) usage; exit 0 ;;
-    *)
-      echo "FAIL: unknown option: $1"
-      usage
-      exit 2
-      ;;
-  esac
-  shift
-done
+path = Path(sys.argv[1])
+digest = hashlib.sha256()
+with path.open("rb") as handle:
+    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+        digest.update(chunk)
+print(digest.hexdigest())
+PY
+}
 
-FONT_URL="https://github.com/google/fonts/raw/main/ofl/notosanssc/NotoSansSC%5Bwght%5D.ttf"
+verify_font_sha256() {
+  local path="$1"
+  local actual
+  if [[ ! -f "${path}" ]]; then
+    echo "FAIL: CJK font file is missing: ${path}"
+    return 1
+  fi
+  actual="$(sha256_file "${path}")"
+  if [[ "${actual}" != "${FONT_SHA256}" ]]; then
+    echo "FAIL: CJK font SHA-256 mismatch for ${path}: expected ${FONT_SHA256}, got ${actual}"
+    return 1
+  fi
+}
+
+accept_downloaded_font() {
+  local part="$1"
+  local dest="$2"
+  if ! verify_font_sha256 "${part}"; then
+    rm -f "${part}"
+    echo "FAIL: downloaded CJK font failed SHA-256 verification; removed ${part}"
+    return 1
+  fi
+  mv "${part}" "${dest}"
+}
+
+verify_cached_download_if_present() {
+  local candidate
+  local -a candidates=()
+  candidates+=("${HOME}/.cache/document-converter/fonts/${FONT_CACHE_NAME}")
+  candidates+=("$("${PYTHON}" - <<'PY'
+from pathlib import Path
+print(Path.home() / ".cache" / "document-converter" / "fonts" / "NotoSansSC-wght.ttf")
+PY
+)")
+  for candidate in "${candidates[@]}"; do
+    if [[ -f "${candidate}" ]]; then
+      if ! verify_font_sha256 "${candidate}"; then
+        echo "FAIL: cached CJK font failed SHA-256 verification: ${candidate}"
+        return 1
+      fi
+    fi
+  done
+}
 
 verify_fonts() {
   # Keep this list aligned with tests/ocr_samples.py FONTS. Do not import that
@@ -112,14 +149,18 @@ PY
 }
 
 download_font_if_needed() {
-  if verify_fonts; then
-    return 0
-  fi
   local dest_dir="${HOME}/.cache/document-converter/fonts"
-  local dest="${dest_dir}/NotoSansSC-wght.ttf"
+  local dest="${dest_dir}/${FONT_CACHE_NAME}"
   mkdir -p "${dest_dir}"
   if [[ -f "${dest}" ]]; then
+    if ! verify_font_sha256 "${dest}"; then
+      echo "FAIL: cached CJK font failed SHA-256 verification: ${dest}"
+      return 1
+    fi
     echo "PASS: downloaded CJK font already present: ${dest}"
+    return 0
+  fi
+  if verify_fonts; then
     return 0
   fi
   echo "Downloading open CJK font to ${dest}"
@@ -131,7 +172,7 @@ download_font_if_needed() {
     echo "FAIL: curl or wget is required to download a CJK font"
     return 1
   fi
-  mv "${dest}.part" "${dest}"
+  accept_downloaded_font "${dest}.part" "${dest}"
   echo "PASS: downloaded CJK font: ${dest}"
 }
 
@@ -191,15 +232,49 @@ PY
   fi
 }
 
-if [[ "${ENSURE_FONTS}" -eq 1 ]]; then
-  download_font_if_needed
-fi
-if [[ "${DO_FONTS}" -eq 1 ]]; then
-  verify_fonts
-fi
-if [[ "${DO_DOCLING_PARSE}" -eq 1 ]]; then
-  verify_docling_parse
-fi
-if [[ "${DO_WARM}" -eq 1 ]]; then
-  warm_docling_models
+main() {
+  local DO_FONTS=0
+  local ENSURE_FONTS=0
+  local DO_DOCLING_PARSE=0
+  local DO_WARM=0
+
+  if [[ $# -eq 0 ]]; then
+    usage
+    exit 2
+  fi
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --fonts) DO_FONTS=1 ;;
+      --ensure-fonts) ENSURE_FONTS=1; DO_FONTS=1 ;;
+      --docling-parse) DO_DOCLING_PARSE=1 ;;
+      --warm-docling-models) DO_WARM=1 ;;
+      --all) DO_FONTS=1; DO_DOCLING_PARSE=1; DO_WARM=1 ;;
+      -h|--help) usage; exit 0 ;;
+      *)
+        echo "FAIL: unknown option: $1"
+        usage
+        exit 2
+        ;;
+    esac
+    shift
+  done
+
+  if [[ "${ENSURE_FONTS}" -eq 1 ]]; then
+    download_font_if_needed
+  fi
+  if [[ "${DO_FONTS}" -eq 1 ]]; then
+    verify_cached_download_if_present
+    verify_fonts
+  fi
+  if [[ "${DO_DOCLING_PARSE}" -eq 1 ]]; then
+    verify_docling_parse
+  fi
+  if [[ "${DO_WARM}" -eq 1 ]]; then
+    warm_docling_models
+  fi
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
 fi
